@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+:root {
+  --accent-hex: #e11d48;
+}
+
+[data-theme='crimson'] {
+  --accent-hex: #e11d48;
+}
+
+[data-theme='indigo'] {
+  --accent-hex: #6366f1;
+}
+
+[data-theme='emerald'] {
+  --accent-hex: #10b981;
+}
+
+[data-theme='purple'] {
+  --accent-hex: #8b5cf6;
+}
+
+[data-theme='amber'] {
+  --accent-hex: #f59e0b;
+}
+
+[data-theme='cyan'] {
+  --accent-hex: #06b6d4;
+}
+
+@layer base {
+  body {
+    background-color: #0b0e14;
+    color: #cbd5e1;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  }
+}
+
+/* Custom Sleek Dark Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0b0e14;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* Leaflet Custom Popup Sleek Styling */
+.custom-leaflet-popup .leaflet-popup-content-wrapper {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+  border: 1px solid #334155 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5) !important;
+  padding: 4px !important;
+}
+
+.custom-leaflet-popup .leaflet-popup-tip {
+  background-color: #0f172a !important;
+  border: 1px solid #334155 !important;
+}
