@@ -31,7 +31,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onAgree, hasAgreedToTe
       <nav className="sticky top-0 z-40 px-6 lg:px-12 py-4 flex items-center justify-between bg-[#06080C]/80 backdrop-blur-md border-b border-white/5">
         <div className="flex items-center gap-3">
           <RedRibbonLogo className="w-8 h-8 text-rose-500" />
-          <span className="text-xl font-bold text-white tracking-tight">HIVisionary</span>
+          <span className="text-xl font-bold text-white tracking-tight">SOXHIVISION</span>
         </div>
         <div className="flex items-center gap-6">
           <a href="#about" className="text-sm font-medium text-slate-400 hover:text-white transition-colors hidden sm:block">
@@ -69,7 +69,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onAgree, hasAgreedToTe
           </h1>
 
           <p className="text-lg sm:text-xl text-slate-400 max-w-2xl mx-auto leading-relaxed">
-            HIVisionary transforms complex surveillance data into actionable insights using advanced geospatial mapping and state-of-the-art hybrid predictive AI models.
+            SOXHIVISION transforms complex surveillance data into actionable insights using advanced geospatial mapping and state-of-the-art hybrid predictive AI models.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
@@ -96,7 +96,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onAgree, hasAgreedToTe
           <div className="text-center mb-16">
             <h2 className="text-3xl font-bold text-white mb-4">About the System</h2>
             <p className="text-slate-400 max-w-2xl mx-auto">
-              Built for precision and clarity, HIVisionary integrates three core pillars of health informatics to provide a comprehensive view of transmission dynamics.
+              Built for precision and clarity, SOXHIVISION integrates three core pillars of health informatics to provide a comprehensive view of transmission dynamics.
             </p>
           </div>
 
@@ -139,7 +139,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onAgree, hasAgreedToTe
 
       {/* Footer */}
       <footer className="py-8 text-center text-slate-500 text-sm border-t border-slate-800/50 bg-[#06080C]">
-        <p>© 2026 HIVisionary Surveillance System. Department of Health.</p>
+        <p>© 2026 SOXHIVISION Surveillance System. Department of Health.</p>
       </footer>
 
       {/* Terms of Agreement Modal */}

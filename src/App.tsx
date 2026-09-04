@@ -278,7 +278,7 @@ export default function App() {
                 <RedRibbonLogo size={36} />
                 <div>
                   <h1 className="font-bold text-white tracking-tight text-lg leading-tight">
-                    HIVisionary
+                    SOXHIVISION
                   </h1>
                   <span className={`text-[10px] font-semibold tracking-wider uppercase block ${activeThemeObj.textAccent}`}>
                     Epidemiological AI
@@ -477,7 +477,7 @@ export default function App() {
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
               <div>
                 <p className="font-semibold text-slate-400">
-                  HIVisionary • HIV Surveillance Dashboard
+                  SOXHIVISION • HIV Surveillance Dashboard
                 </p>
                 <p className="text-[11px] text-slate-500">
                   Hybrid Prophet + SARIMA + XGBoost Time-Series Forecasting
