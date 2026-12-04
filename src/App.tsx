@@ -642,6 +642,15 @@ export default function App() {
         metrics={metrics}
         selectedMunicipality={filters.municipality}
         selectedProvince={filters.province}
+        activeLens={activeSpatialLens}
+        metricMode={spatialMetricMode}
+        riskWeights={riskWeights}
+        jenks={jenksAnalysis}
+        profiles={spatialProfiles}
+        underservedCount={summaryStats.underservedTotalCount}
+        mitigatedHighCaseCount={summaryStats.mitigatedHighCaseCount}
+        dominantTransmission={dominantTransmission?.name}
+        dominantAgeGroup={dominantAge?.name}
       />
     </div>
   );
