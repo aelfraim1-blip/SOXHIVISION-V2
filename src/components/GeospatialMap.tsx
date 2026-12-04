@@ -150,7 +150,7 @@ export const GeospatialMap: React.FC<GeospatialMapProps> = ({
   activeLens,
   setActiveLens,
   filters,
-  colorMode = 'dark',
+  colorMode = 'light',
   onSelectMunicipality,
 }) => {
   const [guidedFilter, setGuidedFilter] = useState<GuidedQuestionFilter>('all');

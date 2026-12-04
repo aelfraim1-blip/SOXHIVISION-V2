@@ -21,7 +21,7 @@ export const ModelTuningModal: React.FC<ModelTuningModalProps> = ({
   metrics,
   config,
   setConfig,
-  isDark = true,
+  isDark = false,
 }) => {
   if (!isOpen) return null;
 

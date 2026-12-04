@@ -30,7 +30,7 @@ export const DemographicForecasts: React.FC<DemographicForecastsProps> = ({
   ageBreakdown,
   transmissionBreakdown,
   transmissionMatrix = [],
-  isDark = true,
+  isDark = false,
 }) => {
   const [activeTab, setActiveTab] = useState<'transmission' | 'age' | 'gender'>('transmission');
 

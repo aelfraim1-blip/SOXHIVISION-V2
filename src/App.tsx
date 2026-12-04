@@ -53,12 +53,12 @@ export default function App() {
   const themeColor: ThemeColorKey = 'crimson';
   const [colorMode, setColorMode] = useState<'dark' | 'light'>(() => {
     try {
-      const saved = window.localStorage.getItem('hivisionary_theme');
+      const saved = window.localStorage.getItem('hivisionary_theme_mode');
       if (saved === 'light' || saved === 'dark') return saved;
     } catch {
       // Ignore storage access restrictions
     }
-    return 'dark';
+    return 'light';
   });
 
   useEffect(() => {
@@ -74,7 +74,7 @@ export default function App() {
     }
     root.style.colorScheme = colorMode;
     try {
-      window.localStorage.setItem('hivisionary_theme', colorMode);
+      window.localStorage.setItem('hivisionary_theme_mode', colorMode);
     } catch {
       // Ignore storage access restrictions
     }

@@ -28,7 +28,7 @@ export const HybridModelWorkbench: React.FC<HybridModelWorkbenchProps> = ({
   metrics,
   config,
   setConfig,
-  isDark = true,
+  isDark = false,
 }) => {
   const [activeModelView, setActiveModelView] = useState<'ensemble' | 'all_models' | 'backtest'>(
     'all_models'
