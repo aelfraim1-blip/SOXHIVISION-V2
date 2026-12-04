@@ -259,7 +259,7 @@ export function runHybridForecast(
   if (historicalCases.length === 0) {
     return {
       timeSeries: [],
-      metrics: { mape: 0, rmse: 0, mae: 0, r2: 0, prophetMape: 0, sarimaMape: 0, xgboostMape: 0 },
+      metrics: { mape: 0, rmse: 0, mae: 0, smape: 0, r2: 0, prophetMape: 0, sarimaMape: 0, xgboostMape: 0 },
       historicalDates: [],
       forecastDates: [],
     };

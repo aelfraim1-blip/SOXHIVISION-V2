@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Header } from './components/Header';
+import { Header, StudioWorkspaceMode } from './components/Header';
 import { KPIOverview } from './components/KPIOverview';
-import { GeospatialMap } from './components/GeospatialMap';
+import { GeospatialMap, SpatialMapLens } from './components/GeospatialMap';
 import { DemographicForecasts } from './components/DemographicForecasts';
 import { HybridModelWorkbench } from './components/HybridModelWorkbench';
 import { ModelTuningModal } from './components/ModelTuningModal';
@@ -10,26 +10,17 @@ import { Region12TestingCenters } from './components/Region12TestingCenters';
 import { DriveDataImporterModal } from './components/DriveDataImporterModal';
 import { AIReportGeneratorModal } from './components/AIReportGeneratorModal';
 import { GeminiChatbot } from './components/GeminiChatbot';
-import { RedRibbonLogo } from './components/RedRibbonLogo';
 import { LandingPage } from './components/LandingPage';
-import { THEME_OPTIONS, ThemeColorKey, applyThemeToDocument } from './services/themeEngine';
+import { ThemeColorKey, applyThemeToDocument } from './services/themeEngine';
 
 import {
-  Activity,
-  BarChart2,
-  Map,
   Share2,
-  Sliders,
-  Sparkles,
-  FileSpreadsheet,
-  Menu,
-  X,
-  Layers,
   TrendingUp,
   BookOpen,
-  MapPin,
-  Palette,
-  Home,
+  Building2,
+  Compass,
+  ArrowRight,
+  ShieldCheck,
 } from 'lucide-react';
 
 import {
@@ -37,6 +28,7 @@ import {
   HybridForecastConfig,
   DriveSourceInfo,
   SurveillanceRecord,
+  RiskFactorWeights,
 } from './types';
 import {
   generateDefaultSurveillanceData,
@@ -51,20 +43,56 @@ import {
   computeDemographicForecasts,
   DEFAULT_FORECAST_CONFIG,
 } from './services/hybridModelEngine';
+import {
+  DEFAULT_RISK_WEIGHTS,
+  evaluateSpatialRiskProfiles,
+  normalizeMuniKey,
+} from './services/spatialRiskEngine';
 
 export default function App() {
-  // Website Theme Color State
   const themeColor: ThemeColorKey = 'crimson';
+  const [colorMode, setColorMode] = useState<'dark' | 'light'>(() => {
+    try {
+      const saved = window.localStorage.getItem('hivisionary_theme');
+      if (saved === 'light' || saved === 'dark') return saved;
+    } catch {
+      // Ignore storage access restrictions
+    }
+    return 'dark';
+  });
 
   useEffect(() => {
     applyThemeToDocument(themeColor);
   }, []);
 
-  const activeThemeObj = THEME_OPTIONS.find((t) => t.id === themeColor) || THEME_OPTIONS[0];
+  useEffect(() => {
+    const root = document.documentElement;
+    if (colorMode === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    root.style.colorScheme = colorMode;
+    try {
+      window.localStorage.setItem('hivisionary_theme', colorMode);
+    } catch {
+      // Ignore storage access restrictions
+    }
+  }, [colorMode]);
 
-  // Active Navigation View Tab
-  const [activeTab, setActiveTab] = useState<'overview' | 'analytics' | 'spatial' | 'transmission' | 'info' | 'centers'>('overview');
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const toggleColorMode = () => {
+    setColorMode((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
+
+  // Primary Studio Workspace Mode
+  const [activeMode, setActiveMode] = useState<StudioWorkspaceMode>('spatial');
+
+  // Spatial Intelligence Map State
+  const [activeSpatialLens, setActiveSpatialLens] = useState<SpatialMapLens>('hotspot');
+  const [spatialMetricMode, setSpatialMetricMode] = useState<'Forecasted' | 'Historical'>(
+    'Forecasted'
+  );
+  const [riskWeights, setRiskWeights] = useState<RiskFactorWeights>(DEFAULT_RISK_WEIGHTS);
 
   // 1. Surveillance Dataset
   const [surveillanceData, setSurveillanceData] = useState<SurveillanceRecord[]>(() =>
@@ -98,8 +126,7 @@ export default function App() {
     forecastMonths: filters.forecastHorizon,
   });
 
-  // Update forecast horizon when filter changes
-  React.useEffect(() => {
+  useEffect(() => {
     setModelConfig((prev) => ({ ...prev, forecastMonths: filters.forecastHorizon }));
   }, [filters.forecastHorizon]);
 
@@ -107,20 +134,7 @@ export default function App() {
   const [isDriveModalOpen, setIsDriveModalOpen] = useState(false);
   const [isModelWorkbenchOpen, setIsModelWorkbenchOpen] = useState(false);
   const [isAIReportOpen, setIsAIReportOpen] = useState(false);
-
-  // 6. Agreement State
-  const [hasAgreedToTerms, setHasAgreedToTerms] = useState(() => {
-    return localStorage.getItem('confidentiality_agreed') === 'true';
-  });
-  const [showLandingPage, setShowLandingPage] = useState(() => {
-    return localStorage.getItem('confidentiality_agreed') !== 'true';
-  });
-
-  const handleAgreeToTerms = () => {
-    localStorage.setItem('confidentiality_agreed', 'true');
-    setHasAgreedToTerms(true);
-    setShowLandingPage(false);
-  };
+  const [isOverviewModalOpen, setIsOverviewModalOpen] = useState(false);
 
   // Filtered dataset for local time series (responds to all filters)
   const filteredRecords = useMemo(
@@ -131,7 +145,14 @@ export default function App() {
   // Filtered dataset for regional baseline (ignores municipality filter for stable metrics)
   const regionalFilteredRecords = useMemo(
     () => filterSurveillanceData(surveillanceData, { ...filters, municipality: 'all' }),
-    [surveillanceData, filters.gender, filters.ageGroup, filters.transmissionMode, filters.startYear, filters.endYear]
+    [
+      surveillanceData,
+      filters.gender,
+      filters.ageGroup,
+      filters.transmissionMode,
+      filters.startYear,
+      filters.endYear,
+    ]
   );
 
   // Run Hybrid Forecast (Prophet + SARIMA + XGBoost) for local time series
@@ -152,14 +173,14 @@ export default function App() {
     [surveillanceData, filters]
   );
 
-  // Compute Municipality Historical vs Forecast Totals for Map
+  // Compute Municipality Historical vs Forecast Totals (responds to cohort filters)
   const municipalityMapInfo = useMemo(() => {
-    // Unique municipality names from dataset
-    const datasetMuniNames: string[] = Array.from(new Set(surveillanceData.map((r) => r.municipality)));
-    
-    // Combine base MUNICIPALITIES with dataset municipalities
+    const datasetMuniNames: string[] = Array.from(
+      new Set(regionalFilteredRecords.map((r) => r.municipality))
+    );
+
     const baseList = [...MUNICIPALITIES];
-    
+
     datasetMuniNames.forEach((name: string) => {
       if (!name) return;
       const exists = baseList.some((m) => m.name.toLowerCase() === name.toLowerCase());
@@ -188,10 +209,11 @@ export default function App() {
     });
 
     return baseList.map((muni) => {
-      const muniRecords = surveillanceData.filter((r) => r.municipality.toLowerCase() === muni.name.toLowerCase());
+      const muniRecords = regionalFilteredRecords.filter(
+        (r) => r.municipality.toLowerCase() === muni.name.toLowerCase()
+      );
       const histTotal = muniRecords.reduce((acc, curr) => acc + curr.cases, 0);
 
-      // Municipality-level quick hybrid projection
       const muniForecast = runHybridForecast(muniRecords, modelConfig);
       const forecastPoints = muniForecast.timeSeries.filter((t) => t.isForecast);
       const foreTotal = forecastPoints.reduce((acc, curr) => acc + curr.hybrid, 0);
@@ -202,23 +224,41 @@ export default function App() {
         forecastedTotal: foreTotal,
       };
     });
-  }, [surveillanceData, modelConfig]);
+  }, [regionalFilteredRecords, modelConfig]);
 
-  // Top Hotspot Municipality
-  const sortedMunicipalities = useMemo(
-    () => [...municipalityMapInfo].sort((a, b) => b.forecastedTotal - a.forecastedTotal),
-    [municipalityMapInfo]
+  // Run Jenks Natural Breaks Hotspot Analysis, As-Is Testing Coverage, & Multi-Factor Risk Evaluation
+  const { profiles: spatialProfiles, jenks: jenksAnalysis, summaryStats } = useMemo(
+    () =>
+      evaluateSpatialRiskProfiles(
+        municipalityMapInfo,
+        riskWeights,
+        spatialMetricMode,
+        filters.forecastHorizon
+      ),
+    [municipalityMapInfo, riskWeights, spatialMetricMode, filters.forecastHorizon]
   );
 
-  const topMunicipality = sortedMunicipalities[0];
+  // Top Jenks Case Hotspot Municipality vs Top Multi-Factor Net Risk Municipality
+  const topHotspotProfile = useMemo(
+    () => [...spatialProfiles].sort((a, b) => b.activeCases - a.activeCases)[0],
+    [spatialProfiles]
+  );
 
-  // Dominant Transmission Mode
+  const topNetRiskProfile = useMemo(
+    () => [...spatialProfiles].sort((a, b) => b.netRiskScore - a.netRiskScore)[0],
+    [spatialProfiles]
+  );
+
   const dominantTransmission = useMemo(
     () => [...transmissionBreakdown].sort((a, b) => b.forecasted - a.forecasted)[0],
     [transmissionBreakdown]
   );
 
-  // Reset Filters
+  const dominantAge = useMemo(
+    () => [...ageBreakdown].sort((a, b) => b.forecasted - a.forecasted)[0],
+    [ageBreakdown]
+  );
+
   const handleResetFilters = () => {
     setFilters({
       municipality: 'all',
@@ -231,12 +271,10 @@ export default function App() {
     });
   };
 
-  // Custom Data Load Callback
-  const handleCustomDataLoaded = (parsedRecords: SurveillanceRecord[], sourceName: string) => {
+  const handleCustomDataLoaded = (parsedRecords: SurveillanceRecord[]) => {
     setSurveillanceData(parsedRecords);
   };
 
-  // Reset Data Callback
   const handleResetToDefaultData = () => {
     const defaultData = generateDefaultSurveillanceData();
     setSurveillanceData(defaultData);
@@ -250,256 +288,321 @@ export default function App() {
     });
   };
 
-  const scrollToSection = (id: string, tab: 'overview' | 'analytics' | 'spatial' | 'transmission' | 'info' | 'centers') => {
-    setActiveTab(tab);
-    setIsMobileSidebarOpen(false);
-    const elem = document.getElementById(id);
-    if (elem) {
-      elem.scrollIntoView({ behavior: 'smooth' });
+  const handleSelectMode = (mode: StudioWorkspaceMode) => {
+    setActiveMode(mode);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSelectLensFromKpi = (lens: SpatialMapLens, muniName?: string) => {
+    setActiveSpatialLens(lens);
+    setActiveMode('spatial');
+    if (muniName) {
+      const matched = spatialProfiles.find(
+        (p) => normalizeMuniKey(p.name) === normalizeMuniKey(muniName)
+      );
+      if (matched) {
+        setFilters((prev) => ({ ...prev, municipality: matched.name }));
+      }
     }
   };
 
+  const handleLocateTestingCenterOnMap = (municipalityName: string) => {
+    setActiveSpatialLens('coverage');
+    setActiveMode('spatial');
+    const matched = spatialProfiles.find(
+      (p) => normalizeMuniKey(p.name) === normalizeMuniKey(municipalityName)
+    );
+    if (matched) {
+      setFilters((prev) => ({ ...prev, municipality: matched.name }));
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
-    <>
-      {showLandingPage ? (
-        <LandingPage onAgree={handleAgreeToTerms} hasAgreedToTerms={hasAgreedToTerms} />
-      ) : (
-        <div className="flex h-screen bg-[#0B0E14] text-slate-300 font-sans overflow-hidden">
-          {/* Sidebar Navigation */}
-      <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-[#111827] border-r border-slate-800 flex flex-col transition-transform duration-200 ease-in-out md:static md:translate-x-0 ${
-          isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
-      >
-        <div className="p-6 flex-1 flex flex-col justify-between overflow-y-auto">
-          <div>
-            <div className="flex items-center justify-between mb-8">
-              <div className="flex items-center gap-3">
-                <RedRibbonLogo size={36} />
-                <div>
-                  <h1 className="font-bold text-white tracking-tight text-lg leading-tight">
-                    SOXHIVISION
-                  </h1>
-                  <span className={`text-[10px] font-semibold tracking-wider uppercase block ${activeThemeObj.textAccent}`}>
-                    Epidemiological AI
-                  </span>
-                </div>
-              </div>
+    <div className="min-h-screen bg-[#F4F3EE] dark:bg-[#090D16] text-slate-900 dark:text-slate-100 font-sans flex flex-col transition-colors">
+      {/* Top Architectural Navigation & Scenario Ribbon */}
+      <Header
+        activeMode={activeMode}
+        onSelectMode={handleSelectMode}
+        colorMode={colorMode}
+        onToggleColorMode={toggleColorMode}
+        filters={filters}
+        setFilters={setFilters}
+        driveInfo={driveInfo}
+        onOpenDriveModal={() => setIsDriveModalOpen(true)}
+        onOpenModelWorkbench={() => setIsModelWorkbenchOpen(true)}
+        onOpenAIReport={() => setIsAIReportOpen(true)}
+        onOpenOverviewModal={() => setIsOverviewModalOpen(true)}
+        onResetFilters={handleResetFilters}
+      />
 
-              <button
-                onClick={() => setIsMobileSidebarOpen(false)}
-                className="md:hidden text-slate-400 hover:text-white"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+      {/* Main Studio Canvas */}
+      <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-24 lg:pb-12 space-y-5">
+        {/* Top 5-Pillar Executive Telemetry Strip */}
+        <section>
+          <KPIOverview
+            timeSeries={timeSeries}
+            metrics={metrics}
+            topHotspotProfile={topHotspotProfile}
+            topNetRiskProfile={topNetRiskProfile}
+            mitigatedHighCaseCount={summaryStats.mitigatedHighCaseCount}
+            underservedCount={summaryStats.underservedTotalCount}
+            jenksGvf={jenksAnalysis.gvf}
+            dominantTransmission={dominantTransmission}
+            genderBreakdown={genderBreakdown}
+            activeLens={activeMode === 'spatial' ? activeSpatialLens : undefined}
+            onSelectLens={handleSelectLensFromKpi}
+            onSelectMode={handleSelectMode}
+          />
+        </section>
 
-            <nav className="space-y-1">
-              <button
-                onClick={() => setShowLandingPage(true)}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors text-slate-400 hover:bg-slate-800/60 hover:text-white"
-              >
-                <Home className="w-4 h-4 text-indigo-400" />
-                <span>Home / About</span>
-              </button>
-
-              <button
-                onClick={() => scrollToSection('section-overview', 'overview')}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors ${
-                  activeTab === 'overview'
-                    ? `bg-slate-800 text-white font-semibold border-l-2 ${activeThemeObj.activeBorder} shadow-sm`
-                    : 'text-slate-400 hover:bg-slate-800/60 hover:text-white'
-                }`}
-              >
-                <BarChart2 className={`w-4 h-4 ${activeThemeObj.textAccent}`} />
-                <span>Overview</span>
-              </button>
-
-              <button
-                onClick={() => scrollToSection('section-analytics', 'analytics')}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors ${
-                  activeTab === 'analytics'
-                    ? `bg-slate-800 text-white font-semibold border-l-2 ${activeThemeObj.activeBorder} shadow-sm`
-                    : 'text-slate-400 hover:bg-slate-800/60 hover:text-white'
-                }`}
-              >
-                <TrendingUp className="w-4 h-4 text-emerald-400" />
-                <span>Hybrid Model Analytics</span>
-              </button>
-
-              <button
-                onClick={() => scrollToSection('section-spatial', 'spatial')}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors ${
-                  activeTab === 'spatial'
-                    ? `bg-slate-800 text-white font-semibold border-l-2 ${activeThemeObj.activeBorder} shadow-sm`
-                    : 'text-slate-400 hover:bg-slate-800/60 hover:text-white'
-                }`}
-              >
-                <Map className="w-4 h-4 text-teal-400" />
-                <span>Spatial Clusters</span>
-              </button>
-
-              <button
-                onClick={() => scrollToSection('section-transmission', 'transmission')}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors ${
-                  activeTab === 'transmission'
-                    ? `bg-slate-800 text-white font-semibold border-l-2 ${activeThemeObj.activeBorder} shadow-sm`
-                    : 'text-slate-400 hover:bg-slate-800/60 hover:text-white'
-                }`}
-              >
-                <Share2 className="w-4 h-4 text-purple-400" />
-                <span>Transmission Matrix</span>
-              </button>
-
-              <button
-                onClick={() => scrollToSection('section-info', 'info')}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors ${
-                  activeTab === 'info'
-                    ? `bg-slate-800 text-white font-semibold border-l-2 ${activeThemeObj.activeBorder} shadow-sm`
-                    : 'text-slate-400 hover:bg-slate-800/60 hover:text-white'
-                }`}
-              >
-                <BookOpen className="w-4 h-4 text-amber-400" />
-                <span>HIV Info & Protocols</span>
-              </button>
-
-              <button
-                onClick={() => scrollToSection('section-centers', 'centers')}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors ${
-                  activeTab === 'centers'
-                    ? `bg-slate-800 text-white font-semibold border-l-2 ${activeThemeObj.activeBorder} shadow-sm`
-                    : 'text-slate-400 hover:bg-slate-800/60 hover:text-white'
-                }`}
-              >
-                <MapPin className="w-4 h-4 text-emerald-400" />
-                <span>Nearest Testing Centers</span>
-              </button>
-            </nav>
-          </div>
-
-          {/* Active Model Accuracy Widget */}
-          <div className="mt-8 p-4 rounded-xl border border-slate-800 bg-[#0F172A] shadow-lg">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-[10px] uppercase tracking-widest text-slate-400 font-bold">
-                Active Models
-              </span>
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            </div>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-300 font-medium">Prophet</span>
-                <span className="text-emerald-400 font-bold">{(100 - metrics.prophetMape).toFixed(1)}%</span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-300 font-medium">SARIMA</span>
-                <span className="text-emerald-400 font-bold">{(100 - metrics.sarimaMape).toFixed(1)}%</span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-300 font-medium">XGBoost</span>
-                <span className="text-emerald-400 font-bold">{(100 - metrics.xgboostMape).toFixed(1)}%</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </aside>
-
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col h-full overflow-hidden">
-        {/* Top Header & Filter Controls Bar */}
-        <Header
-          filters={filters}
-          setFilters={setFilters}
-          driveInfo={driveInfo}
-          onOpenDriveModal={() => setIsDriveModalOpen(true)}
-          onOpenModelWorkbench={() => setIsModelWorkbenchOpen(true)}
-          onOpenAIReport={() => setIsAIReportOpen(true)}
-          onResetFilters={handleResetFilters}
-          onToggleMobileSidebar={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}
-        />
-
-        {/* Scrollable Dashboard Body */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-8">
-          {/* Section 1: KPI Overview */}
-          <section id="section-overview">
-            <KPIOverview
-              timeSeries={timeSeries}
-              metrics={metrics}
-              topMunicipalityName={topMunicipality?.name || 'Koronadal'}
-              topMunicipalityCases={topMunicipality?.forecastedTotal || 0}
-              dominantTransmission={dominantTransmission}
-              genderBreakdown={genderBreakdown}
-            />
-          </section>
-
-          {/* Section 2: Spatial Map Clusters */}
-          <section id="section-spatial">
+        {/* MODE 1: SPATIAL RISK STUDIO (Map Visual Centerpiece) */}
+        {activeMode === 'spatial' && (
+          <section className="space-y-5 animate-fade-slide">
             <GeospatialMap
-              municipalities={municipalityMapInfo}
+              profiles={spatialProfiles}
+              jenks={jenksAnalysis}
+              weights={riskWeights}
+              setWeights={setRiskWeights}
+              metricMode={spatialMetricMode}
+              setMetricMode={setSpatialMetricMode}
+              activeLens={activeSpatialLens}
+              setActiveLens={setActiveSpatialLens}
               filters={filters}
+              colorMode={colorMode}
               onSelectMunicipality={(muniName) =>
                 setFilters((prev) => ({ ...prev, municipality: muniName }))
               }
             />
-          </section>
 
-          {/* Section 3: Hybrid Model Analytics Workbench */}
-          <section id="section-analytics">
+            {/* Secondary Editorial Deep-Dive Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <button
+                type="button"
+                onClick={() => handleSelectMode('forecast')}
+                className="studio-card studio-card-interactive p-5 text-left flex flex-col justify-between group"
+              >
+                <div>
+                  <div className="flex items-center justify-between text-xs text-blue-600 dark:text-blue-400 font-bold uppercase tracking-wider mb-1.5">
+                    <span>Prophet + SARIMA + XGBoost</span>
+                    <TrendingUp className="w-4 h-4" />
+                  </div>
+                  <h4 className="text-base font-extrabold text-slate-900 dark:text-white">
+                    Hybrid Forecasting &amp; Ensemble Lab
+                  </h4>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                    Inspect 95% confidence intervals, backtest validation metrics (MAPE{' '}
+                    {metrics.mape}%, R² {metrics.r2}), and calibrate sub-model weights.
+                  </p>
+                </div>
+                <div className="mt-4 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-blue-600 dark:text-blue-400">
+                  <span>Open Forecasting Studio</span>
+                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSelectMode('cohorts')}
+                className="studio-card studio-card-interactive p-5 text-left flex flex-col justify-between group"
+              >
+                <div>
+                  <div className="flex items-center justify-between text-xs text-purple-700 dark:text-purple-400 font-bold uppercase tracking-wider mb-1.5">
+                    <span>Demographic &amp; Exposure Vectors</span>
+                    <Share2 className="w-4 h-4" />
+                  </div>
+                  <h4 className="text-base font-extrabold text-slate-900 dark:text-white">
+                    Cohort &amp; Transmission Analytics
+                  </h4>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                    Primary vector: {dominantTransmission?.name || 'Male-to-Male (MSM)'} · Peak
+                    incidence bracket: Age {dominantAge?.name || '25-34'}.
+                  </p>
+                </div>
+                <div className="mt-4 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-purple-700 dark:text-purple-400">
+                  <span>Explore Cohort Matrices</span>
+                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSelectMode('centers')}
+                className="studio-card studio-card-interactive p-5 text-left flex flex-col justify-between group"
+              >
+                <div>
+                  <div className="flex items-center justify-between text-xs text-teal-700 dark:text-teal-400 font-bold uppercase tracking-wider mb-1.5">
+                    <span>Region XII DOH Network</span>
+                    <Building2 className="w-4 h-4" />
+                  </div>
+                  <h4 className="text-base font-extrabold text-slate-900 dark:text-white">
+                    33 As-Is Testing Centers &amp; Service Gaps
+                  </h4>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                    Browse ART Treatment Hubs, Social Hygiene Clinics, and{' '}
+                    {summaryStats.underservedTotalCount} underserved municipalities.
+                  </p>
+                </div>
+                <div className="mt-4 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-teal-700 dark:text-teal-400">
+                  <span>Open Facility Directory</span>
+                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                </div>
+              </button>
+            </div>
+          </section>
+        )}
+
+        {/* MODE 2: HYBRID FORECASTING LAB */}
+        {activeMode === 'forecast' && (
+          <section className="animate-fade-slide">
             <HybridModelWorkbench
               timeSeries={timeSeries}
               metrics={metrics}
               config={modelConfig}
               setConfig={setModelConfig}
+              isDark={colorMode === 'dark'}
             />
           </section>
+        )}
 
-          {/* Section 4: Demographic & Transmission Matrix */}
-          <section id="section-transmission">
+        {/* MODE 3: COHORT & TRANSMISSION VECTORS */}
+        {activeMode === 'cohorts' && (
+          <section className="animate-fade-slide">
             <DemographicForecasts
               genderBreakdown={genderBreakdown}
               ageBreakdown={ageBreakdown}
               transmissionBreakdown={transmissionBreakdown}
               transmissionMatrix={transmissionMatrix}
+              isDark={colorMode === 'dark'}
             />
           </section>
+        )}
 
-          {/* Section 5: HIV Public Health Information & Testing Module */}
-          <section id="section-info">
+        {/* MODE 4: TESTING NETWORK DIRECTORY (AS-IS) */}
+        {activeMode === 'centers' && (
+          <section className="animate-fade-slide">
+            <Region12TestingCenters
+              profiles={spatialProfiles}
+              onLocateOnMap={handleLocateTestingCenterOnMap}
+            />
+          </section>
+        )}
+
+        {/* MODE 5: CLINICAL PROTOCOLS & CARE CONTINUUM */}
+        {activeMode === 'protocols' && (
+          <section className="animate-fade-slide">
             <HIVInformationModule />
           </section>
+        )}
 
-          {/* Section 6: Nearest Testing Centers per Municipality (Region 12) */}
-          <section id="section-centers">
-            <Region12TestingCenters />
-          </section>
-
-          {/* Footer */}
-          <footer className="border-t border-slate-800/80 pt-6 pb-8 text-slate-500 text-xs">
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+        {/* Editorial Footer */}
+        <footer className="border-t border-slate-200/90 dark:border-slate-800 pt-6 pb-4 text-slate-500 dark:text-slate-400 text-xs">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
               <div>
-                <p className="font-semibold text-slate-400">
-                  SOXHIVISION • HIV Surveillance Dashboard
+                <p className="font-extrabold text-slate-800 dark:text-slate-100">
+                  HIVisionary · Region XII Spatial Risk &amp; Epidemiological Intelligence Studio
                 </p>
-                <p className="text-[11px] text-slate-500">
-                  Hybrid Prophet + SARIMA + XGBoost Time-Series Forecasting
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Fisher-Jenks Natural Breaks Hotspot Analysis · Multi-Factor Mitigation Risk
+                  Mapping · As-Is Testing Network · Hybrid Prophet + SARIMA + XGBoost
                 </p>
-              </div>
-              <div className="text-right text-[11px]">
-                <span>Data Ingestion: </span>
-                <a
-                  href={driveInfo.url || DEFAULT_DRIVE_FOLDER_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-teal-400 hover:underline font-mono"
-                >
-                  /folders/1kD9kXM-JNNG5SCe9wUtKbVQDeF6cA9SY
-                </a>
               </div>
             </div>
-          </footer>
-        </main>
-      </div>
 
-      {/* Modals */}
+            <div className="flex items-center gap-4 text-[11px]">
+              <button
+                type="button"
+                onClick={() => setIsOverviewModalOpen(true)}
+                className="font-bold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-1"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                <span>RA 11166 &amp; Methodology</span>
+              </button>
+              <span className="text-slate-300 dark:text-slate-700">|</span>
+              <a
+                href={driveInfo.url || DEFAULT_DRIVE_FOLDER_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="text-teal-700 dark:text-teal-400 hover:underline font-mono font-semibold"
+              >
+                Drive Folder Synced
+              </a>
+            </div>
+          </div>
+        </footer>
+      </main>
+
+      {/* Mobile & Tablet Bottom Studio Dock */}
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0D1320]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 flex items-center justify-around shadow-lg">
+        <button
+          type="button"
+          onClick={() => handleSelectMode('spatial')}
+          className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] font-bold ${
+            activeMode === 'spatial'
+              ? 'text-rose-600 dark:text-rose-400'
+              : 'text-slate-500 dark:text-slate-400'
+          }`}
+        >
+          <Compass className="w-4 h-4" />
+          <span>Risk Map</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => handleSelectMode('forecast')}
+          className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] font-bold ${
+            activeMode === 'forecast'
+              ? 'text-blue-600 dark:text-blue-400'
+              : 'text-slate-500 dark:text-slate-400'
+          }`}
+        >
+          <TrendingUp className="w-4 h-4" />
+          <span>Forecasts</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => handleSelectMode('cohorts')}
+          className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] font-bold ${
+            activeMode === 'cohorts'
+              ? 'text-purple-700 dark:text-purple-400'
+              : 'text-slate-500 dark:text-slate-400'
+          }`}
+        >
+          <Share2 className="w-4 h-4" />
+          <span>Cohorts</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => handleSelectMode('centers')}
+          className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] font-bold ${
+            activeMode === 'centers'
+              ? 'text-teal-700 dark:text-teal-400'
+              : 'text-slate-500 dark:text-slate-400'
+          }`}
+        >
+          <Building2 className="w-4 h-4" />
+          <span>Centers</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => handleSelectMode('protocols')}
+          className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] font-bold ${
+            activeMode === 'protocols'
+              ? 'text-amber-600 dark:text-amber-400'
+              : 'text-slate-500 dark:text-slate-400'
+          }`}
+        >
+          <BookOpen className="w-4 h-4" />
+          <span>Guide</span>
+        </button>
+      </nav>
+
+      {/* Studio Modals */}
+      <LandingPage
+        isOpen={isOverviewModalOpen}
+        onClose={() => setIsOverviewModalOpen(false)}
+      />
+
       <ModelTuningModal
         isOpen={isModelWorkbenchOpen}
         onClose={() => setIsModelWorkbenchOpen(false)}
@@ -507,6 +610,7 @@ export default function App() {
         metrics={metrics}
         config={modelConfig}
         setConfig={setModelConfig}
+        isDark={colorMode === 'dark'}
       />
 
       <DriveDataImporterModal
@@ -528,17 +632,17 @@ export default function App() {
           cases: m.forecastedTotal,
         }))}
         genderTotals={genderBreakdown.map((g) => ({ name: g.name, cases: g.forecasted }))}
-        transmissionTotals={transmissionBreakdown.map((t) => ({ name: t.name, cases: t.forecasted }))}
+        transmissionTotals={transmissionBreakdown.map((t) => ({
+          name: t.name,
+          cases: t.forecasted,
+        }))}
       />
 
-      {/* Floating Gemini AI Assistant Chatbot */}
       <GeminiChatbot
         metrics={metrics}
         selectedMunicipality={filters.municipality}
         selectedProvince={filters.province}
       />
     </div>
-      )}
-    </>
   );
 }

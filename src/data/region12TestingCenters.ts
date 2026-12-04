@@ -1,8 +1,19 @@
 export interface TestingCenter {
   id: string;
   name: string;
-  type: 'Primary Treatment Hub' | 'Regional Treatment Hub' | 'Social Hygiene Clinic' | 'RHU Community Screening Facility' | 'Hospital Treatment Hub';
-  province: 'South Cotabato' | 'General Santos City' | 'Cotabato Province' | 'Sultan Kudarat' | 'Sarangani' | 'Cotabato City';
+  type:
+    | 'Primary Treatment Hub'
+    | 'Regional Treatment Hub'
+    | 'Social Hygiene Clinic'
+    | 'RHU Community Screening Facility'
+    | 'Hospital Treatment Hub';
+  province:
+    | 'South Cotabato'
+    | 'General Santos City'
+    | 'Cotabato Province'
+    | 'Sultan Kudarat'
+    | 'Sarangani'
+    | 'Cotabato City';
   municipality: string;
   address: string;
   contact: string;
@@ -11,6 +22,8 @@ export interface TestingCenter {
   referralHub?: string;
   walkInAccepted: boolean;
   freeServices: boolean;
+  lat: number;
+  lng: number;
 }
 
 export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
@@ -24,9 +37,18 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     address: 'Aguinaldo St., Zone IV, Koronadal City, South Cotabato',
     contact: '(083) 228-2385 / 0917-822-4521',
     schedule: 'Mon - Fri: 8:00 AM - 5:00 PM',
-    services: ['Free Rapid HIV Testing', 'Antiretroviral Therapy (ART)', 'CD4 Cell Count', 'GeneXpert Confirmatory', 'Pre/Post-Test Counseling', 'PrEP & PEP'],
+    services: [
+      'Free Rapid HIV Testing',
+      'Antiretroviral Therapy (ART)',
+      'CD4 Cell Count',
+      'GeneXpert Confirmatory',
+      'Pre/Post-Test Counseling',
+      'PrEP & PEP',
+    ],
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.5042,
+    lng: 124.8481,
   },
   {
     id: 'sc_koronadal_2',
@@ -37,10 +59,17 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     address: 'City Hall Compound, Barangay Zone III, Koronadal City',
     contact: '(083) 228-3920',
     schedule: 'Mon - Fri: 8:00 AM - 4:30 PM',
-    services: ['Free HIV Self-Kit Distribution', 'Rapid Fingerstick Screening', 'STI Checkup', 'Counseling'],
+    services: [
+      'Free HIV Self-Kit Distribution',
+      'Rapid Fingerstick Screening',
+      'STI Checkup',
+      'Counseling',
+    ],
     referralHub: 'South Cotabato Provincial Hospital Hub',
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.4988,
+    lng: 124.8435,
   },
   {
     id: 'sc_polomolok',
@@ -51,10 +80,17 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     address: 'Magsaysay Avenue, Poblacion, Polomolok, South Cotabato',
     contact: '(083) 500-2411 / 0928-341-9082',
     schedule: 'Mon - Fri: 8:00 AM - 5:00 PM',
-    services: ['Rapid HIV Screening', 'Condom & Lubricant Distribution', 'PrEP Referral', 'Confidential Counseling'],
+    services: [
+      'Rapid HIV Screening',
+      'Condom & Lubricant Distribution',
+      'PrEP Referral',
+      'Confidential Counseling',
+    ],
     referralHub: 'South Cotabato Provincial Hospital or Dr. Jorge P. Royeca Hospital',
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.2248,
+    lng: 125.0642,
   },
   {
     id: 'sc_surallah',
@@ -65,10 +101,17 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     address: 'National Highway, Poblacion, Surallah, South Cotabato',
     contact: '(083) 238-3112',
     schedule: 'Mon - Fri: 8:00 AM - 5:00 PM (Hospital 24/7 ER)',
-    services: ['Rapid HIV Screening', 'Community-Based Screening (CBS)', 'STI Management', 'Referral Assistance'],
+    services: [
+      'Rapid HIV Screening',
+      'Community-Based Screening (CBS)',
+      'STI Management',
+      'Referral Assistance',
+    ],
     referralHub: 'South Cotabato Provincial Hospital Hub (Koronadal)',
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.3765,
+    lng: 124.7468,
   },
   {
     id: 'sc_tupi',
@@ -79,10 +122,17 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     address: 'Poblacion, Tupi, South Cotabato',
     contact: '(083) 226-2104',
     schedule: 'Mon - Fri: 8:00 AM - 5:00 PM',
-    services: ['HIV Rapid Screening', 'Confidential Risk Assessment', 'Condom Distribution', 'Referral Services'],
+    services: [
+      'HIV Rapid Screening',
+      'Confidential Risk Assessment',
+      'Condom Distribution',
+      'Referral Services',
+    ],
     referralHub: 'South Cotabato Provincial Hospital Hub',
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.3341,
+    lng: 124.9512,
   },
   {
     id: 'sc_banga',
@@ -93,10 +143,17 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     address: 'Poblacion, Banga, South Cotabato',
     contact: '(083) 239-1022',
     schedule: 'Mon - Fri: 8:00 AM - 4:00 PM',
-    services: ['Rapid HIV Testing', 'Maternal HIV Screening', 'Counseling', 'ART Navigation'],
+    services: [
+      'Rapid HIV Testing',
+      'Maternal HIV Screening',
+      'Counseling',
+      'ART Navigation',
+    ],
     referralHub: 'South Cotabato Provincial Hospital Hub',
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.4447,
+    lng: 124.7751,
   },
   {
     id: 'sc_norala',
@@ -107,10 +164,16 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     address: 'Poblacion, Norala, South Cotabato',
     contact: '(083) 238-5011',
     schedule: 'Mon - Fri: 8:00 AM - 5:00 PM',
-    services: ['Rapid HIV Screening', 'Youth & Community Peer Counseling', 'STI Screening'],
+    services: [
+      'Rapid HIV Screening',
+      'Youth & Community Peer Counseling',
+      'STI Screening',
+    ],
     referralHub: 'South Cotabato Provincial Hospital Hub',
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.4841,
+    lng: 124.6675,
   },
   {
     id: 'sc_lake_sebu',
@@ -121,24 +184,32 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     address: 'Poblacion, Lake Sebu, South Cotabato',
     contact: '0917-708-3341',
     schedule: 'Mon - Fri: 8:00 AM - 4:00 PM',
-    services: ['Culturally Sensitive HIV Screening', 'Self-Test Kit Pick-up', 'Pre-Test Education'],
+    services: [
+      'Culturally Sensitive HIV Screening',
+      'Self-Test Kit Pick-up',
+      'Pre-Test Education',
+    ],
     referralHub: 'South Cotabato Provincial Hospital Hub',
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.2298,
+    lng: 124.7089,
   },
   {
     id: 'sc_tboli',
-    name: 'T\'boli Municipal Health Office',
+    name: "T'boli Municipal Health Office",
     type: 'RHU Community Screening Facility',
     province: 'South Cotabato',
     municipality: "T'boli",
-    address: 'Poblacion, T\'boli, South Cotabato',
+    address: "Poblacion, T'boli, South Cotabato",
     contact: '0920-911-4022',
     schedule: 'Mon - Fri: 8:00 AM - 5:00 PM',
     services: ['HIV Rapid Screening', 'Maternal Screening', 'Peer Support Referral'],
     referralHub: 'South Cotabato Provincial Hospital Hub',
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.2244,
+    lng: 124.6877,
   },
   {
     id: 'sc_tampakan',
@@ -149,10 +220,16 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     address: 'Poblacion, Tampakan, South Cotabato',
     contact: '(083) 227-1002',
     schedule: 'Mon - Fri: 8:00 AM - 4:00 PM',
-    services: ['Rapid HIV Screening', 'Community Awareness Outreach', 'Self-Testing Guidance'],
+    services: [
+      'Rapid HIV Screening',
+      'Community Awareness Outreach',
+      'Self-Testing Guidance',
+    ],
     referralHub: 'South Cotabato Provincial Hospital Hub',
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.4452,
+    lng: 124.9265,
   },
   {
     id: 'sc_santo_nino',
@@ -167,6 +244,8 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     referralHub: 'South Cotabato Provincial Hospital Hub',
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.4342,
+    lng: 124.6012,
   },
   {
     id: 'sc_tantangan',
@@ -181,6 +260,8 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     referralHub: 'South Cotabato Provincial Hospital Hub',
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.5758,
+    lng: 124.8122,
   },
 
   // --- GENERAL SANTOS CITY ---
@@ -193,9 +274,18 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     address: 'Lagao, General Santos City, South Cotabato',
     contact: '(083) 552-3152 / 0922-841-3920',
     schedule: 'Mon - Fri: 8:00 AM - 5:00 PM (24/7 Emergency Post-Exposure Care)',
-    services: ['Comprehensive ART Management', 'GeneXpert Confirmatory Testing', 'CD4 Testing', 'PEP & PrEP', 'Infectious Disease Specialist Consults', 'Free Testing'],
+    services: [
+      'Comprehensive ART Management',
+      'GeneXpert Confirmatory Testing',
+      'CD4 Testing',
+      'PEP & PrEP',
+      'Infectious Disease Specialist Consults',
+      'Free Testing',
+    ],
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.1205,
+    lng: 125.1822,
   },
   {
     id: 'gensan_2',
@@ -206,10 +296,17 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     address: 'Roxas Avenue, City Heights, General Santos City',
     contact: '(083) 553-8822 / 0918-933-2211',
     schedule: 'Mon - Fri: 8:00 AM - 5:00 PM',
-    services: ['Free Confidential HIV Testing', 'STI Diagnostics & Treatment', 'Self-Test Kit Pick-up', 'Peer Educator Counseling'],
+    services: [
+      'Free Confidential HIV Testing',
+      'STI Diagnostics & Treatment',
+      'Self-Test Kit Pick-up',
+      'Peer Educator Counseling',
+    ],
     referralHub: 'Dr. Jorge P. Royeca Hospital Hub',
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.1142,
+    lng: 125.1684,
   },
 
   // --- COTABATO PROVINCE (NORTH COTABATO) ---
@@ -222,9 +319,17 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     address: 'Barangay Amas, Kidapawan City, Cotabato Province',
     contact: '(064) 577-1820 / 0919-482-1002',
     schedule: 'Mon - Fri: 8:00 AM - 5:00 PM',
-    services: ['Confirmatory HIV Diagnostics', 'ART Dispensing', 'CD4 & Baseline Workup', 'Pre/Post-Test Counseling', 'PrEP Services'],
+    services: [
+      'Confirmatory HIV Diagnostics',
+      'ART Dispensing',
+      'CD4 & Baseline Workup',
+      'Pre/Post-Test Counseling',
+      'PrEP Services',
+    ],
     walkInAccepted: true,
     freeServices: true,
+    lat: 7.0155,
+    lng: 125.0954,
   },
   {
     id: 'cot_kidapawan_2',
@@ -235,10 +340,16 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     address: 'City Hall Complex, Kidapawan City',
     contact: '(064) 521-0322',
     schedule: 'Mon - Fri: 8:00 AM - 4:30 PM',
-    services: ['Rapid HIV Fingerstick Test', 'Condom & Lubricant Distribution', 'Self-Test Assistance'],
+    services: [
+      'Rapid HIV Fingerstick Test',
+      'Condom & Lubricant Distribution',
+      'Self-Test Assistance',
+    ],
     referralHub: 'Cotabato Provincial Hospital Hub (Amas)',
     walkInAccepted: true,
     freeServices: true,
+    lat: 7.0061,
+    lng: 125.0865,
   },
   {
     id: 'cot_midsayap',
@@ -249,10 +360,16 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     address: 'Poblacion 8, Midsayap, Cotabato Province',
     contact: '(064) 229-8100',
     schedule: 'Mon - Fri: 8:00 AM - 5:00 PM',
-    services: ['Rapid Fingerstick HIV Test', 'STI Diagnostic Screening', 'ART Referral Navigation'],
+    services: [
+      'Rapid Fingerstick HIV Test',
+      'STI Diagnostic Screening',
+      'ART Referral Navigation',
+    ],
     referralHub: 'Cotabato Provincial Hospital Hub or Cotabato Regional & Medical Center',
     walkInAccepted: true,
     freeServices: true,
+    lat: 7.1897,
+    lng: 124.5315,
   },
   {
     id: 'cot_kabacan',
@@ -263,24 +380,32 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     address: 'USM Avenue, Poblacion, Kabacan, Cotabato Province',
     contact: '(064) 522-1044',
     schedule: 'Mon - Fri: 8:00 AM - 4:30 PM',
-    services: ['University & Youth Friendly Rapid HIV Testing', 'Pre-Test Counseling', 'Self-Test Kits'],
+    services: [
+      'University & Youth Friendly Rapid HIV Testing',
+      'Pre-Test Counseling',
+      'Self-Test Kits',
+    ],
     referralHub: 'Cotabato Provincial Hospital Hub (Amas)',
     walkInAccepted: true,
     freeServices: true,
+    lat: 7.1121,
+    lng: 124.8178,
   },
   {
     id: 'cot_mlang',
-    name: 'M\'lang Specialist Hospital / M\'lang RHU',
+    name: "M'lang Specialist Hospital / M'lang RHU",
     type: 'RHU Community Screening Facility',
     province: 'Cotabato Province',
     municipality: "M'lang",
-    address: 'Poblacion, M\'lang, Cotabato Province',
+    address: "Poblacion, M'lang, Cotabato Province",
     contact: '(064) 523-0012',
     schedule: 'Mon - Fri: 8:00 AM - 4:00 PM',
     services: ['Rapid HIV Fingerstick Screening', 'STI Checkup', 'Maternal Screening'],
     referralHub: 'Cotabato Provincial Hospital Hub',
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.9511,
+    lng: 124.9175,
   },
   {
     id: 'cot_carmen',
@@ -295,6 +420,8 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     referralHub: 'Cotabato Provincial Hospital Hub',
     walkInAccepted: true,
     freeServices: true,
+    lat: 7.2011,
+    lng: 124.7842,
   },
   {
     id: 'cot_makilala',
@@ -309,6 +436,8 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     referralHub: 'Cotabato Provincial Hospital Hub',
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.9675,
+    lng: 125.0842,
   },
   {
     id: 'cot_pikit',
@@ -323,6 +452,8 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     referralHub: 'Cotabato Provincial Hospital Hub',
     walkInAccepted: true,
     freeServices: true,
+    lat: 7.0512,
+    lng: 124.6677,
   },
 
   // --- SULTAN KUDARAT ---
@@ -335,9 +466,17 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     address: 'Kalawag II, Isulan, Sultan Kudarat',
     contact: '(064) 201-3320 / 0917-302-8811',
     schedule: 'Mon - Fri: 8:00 AM - 5:00 PM',
-    services: ['Free HIV Confirmatory Diagnostics', 'ART Dispensing', 'CD4 Testing', 'PrEP/PEP Management', 'Infectious Disease Consult'],
+    services: [
+      'Free HIV Confirmatory Diagnostics',
+      'ART Dispensing',
+      'CD4 Testing',
+      'PrEP/PEP Management',
+      'Infectious Disease Consult',
+    ],
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.6298,
+    lng: 124.6012,
   },
   {
     id: 'sk_tacurong',
@@ -348,10 +487,17 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     address: 'City Hall Compound, Tacurong City, Sultan Kudarat',
     contact: '(064) 200-6188 / 0920-811-3044',
     schedule: 'Mon - Fri: 8:00 AM - 5:00 PM',
-    services: ['Free Rapid HIV Testing', 'Self-Testing Kit Pick-up', 'STI Management', 'Peer Support Group Referral'],
+    services: [
+      'Free Rapid HIV Testing',
+      'Self-Testing Kit Pick-up',
+      'STI Management',
+      'Peer Support Group Referral',
+    ],
     referralHub: 'Sultan Kudarat Provincial Hospital Hub (Isulan)',
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.6928,
+    lng: 124.6762,
   },
   {
     id: 'sk_lebak',
@@ -362,10 +508,16 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     address: 'Poblacion, Lebak, Sultan Kudarat',
     contact: '(064) 205-3012',
     schedule: 'Mon - Fri: 8:00 AM - 4:30 PM',
-    services: ['Coastal Community HIV Screening', 'Self-Test Kit Distribution', 'ART Referral'],
+    services: [
+      'Coastal Community HIV Screening',
+      'Self-Test Kit Distribution',
+      'ART Referral',
+    ],
     referralHub: 'Sultan Kudarat Provincial Hospital Hub (Isulan)',
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.6442,
+    lng: 124.0541,
   },
   {
     id: 'sk_kalamansig',
@@ -380,6 +532,8 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     referralHub: 'Sultan Kudarat Provincial Hospital Hub',
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.5591,
+    lng: 124.0512,
   },
   {
     id: 'sk_esperanza',
@@ -394,6 +548,8 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     referralHub: 'Sultan Kudarat Provincial Hospital Hub',
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.6841,
+    lng: 124.5178,
   },
   {
     id: 'sk_bagumbayan',
@@ -408,6 +564,8 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     referralHub: 'Sultan Kudarat Provincial Hospital Hub',
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.5342,
+    lng: 124.5678,
   },
 
   // --- SARANGANI ---
@@ -420,10 +578,17 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     address: 'Capitol Compound, Alabel, Sarangani Province',
     contact: '(083) 508-2011 / 0917-712-9033',
     schedule: 'Mon - Fri: 8:00 AM - 5:00 PM',
-    services: ['Provincial HIV Screening Center', 'Self-Test Kit Pick-up', 'ART Navigation to Dr. Jorge P. Royeca Hub', 'Counseling'],
+    services: [
+      'Provincial HIV Screening Center',
+      'Self-Test Kit Pick-up',
+      'ART Navigation to Dr. Jorge P. Royeca Hub',
+      'Counseling',
+    ],
     referralHub: 'Dr. Jorge P. Royeca Hospital Hub (General Santos City)',
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.1031,
+    lng: 125.2862,
   },
   {
     id: 'sar_glan',
@@ -434,10 +599,16 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     address: 'Poblacion, Glan, Sarangani Province',
     contact: '(083) 893-0012',
     schedule: 'Mon - Fri: 8:00 AM - 4:30 PM',
-    services: ['Rapid HIV Screening', 'STI Diagnostic Screening', 'Condom Distribution'],
+    services: [
+      'Rapid HIV Screening',
+      'STI Diagnostic Screening',
+      'Condom Distribution',
+    ],
     referralHub: 'Dr. Jorge P. Royeca Hospital Hub (General Santos City)',
     walkInAccepted: true,
     freeServices: true,
+    lat: 5.8248,
+    lng: 125.2028,
   },
   {
     id: 'sar_kiamba',
@@ -452,6 +623,8 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     referralHub: 'Dr. Jorge P. Royeca Hospital Hub',
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.0036,
+    lng: 124.6305,
   },
   {
     id: 'sar_maitum',
@@ -466,6 +639,8 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     referralHub: 'Dr. Jorge P. Royeca Hospital Hub',
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.0401,
+    lng: 124.4991,
   },
   {
     id: 'sar_malungon',
@@ -480,6 +655,8 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     referralHub: 'Dr. Jorge P. Royeca Hospital Hub',
     walkInAccepted: true,
     freeServices: true,
+    lat: 6.3011,
+    lng: 125.2678,
   },
   {
     id: 'sar_maasim',
@@ -494,6 +671,8 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     referralHub: 'Dr. Jorge P. Royeca Hospital Hub',
     walkInAccepted: true,
     freeServices: true,
+    lat: 5.8621,
+    lng: 125.0342,
   },
 
   // --- COTABATO CITY ---
@@ -506,9 +685,18 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     address: 'Sinsuat Avenue, Cotabato City',
     contact: '(064) 421-2340 / 0917-702-3344',
     schedule: 'Mon - Fri: 8:00 AM - 5:00 PM (24/7 ER PEP)',
-    services: ['DOH Regional HIV Treatment Hub', 'GeneXpert Confirmatory Testing', 'Free ART Dispensing', 'CD4 Testing', 'Specialist Consultations', 'PrEP & PEP'],
+    services: [
+      'DOH Regional HIV Treatment Hub',
+      'GeneXpert Confirmatory Testing',
+      'Free ART Dispensing',
+      'CD4 Testing',
+      'Specialist Consultations',
+      'PrEP & PEP',
+    ],
     walkInAccepted: true,
     freeServices: true,
+    lat: 7.2268,
+    lng: 124.2485,
   },
   {
     id: 'cot_city_2',
@@ -519,9 +707,16 @@ export const REGION_12_TESTING_CENTERS: TestingCenter[] = [
     address: 'RH 4, City Hall Complex, Cotabato City',
     contact: '(064) 421-1022',
     schedule: 'Mon - Fri: 8:00 AM - 4:30 PM',
-    services: ['Free Confidential HIV Rapid Testing', 'STI Screening & Meds', 'Self-Test Kit Pick-up', 'Counseling'],
+    services: [
+      'Free Confidential HIV Rapid Testing',
+      'STI Screening & Meds',
+      'Self-Test Kit Pick-up',
+      'Counseling',
+    ],
     referralHub: 'Cotabato Regional and Medical Center (CRMC)',
     walkInAccepted: true,
     freeServices: true,
+    lat: 7.2219,
+    lng: 124.2442,
   },
 ];

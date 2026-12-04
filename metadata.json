@@ -1,5 +1,5 @@
 {
-  "name": "SOXHIVISION",
+  "name": "HIVisionary",
   "description": "Hybrid Prophet + SARIMA + XGBoost forecasting dashboard for public health surveillance data, gender, age, municipality geospatial mapping, and transmission modes.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

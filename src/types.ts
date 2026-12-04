@@ -1,3 +1,5 @@
+import { TestingCenter } from './data/region12TestingCenters';
+
 export type GenderType = 'Male' | 'Female' | 'Transgender/Non-Binary';
 
 export type AgeGroupType = '0-14' | '15-24' | '25-34' | '35-49' | '50-64' | '65+';
@@ -8,6 +10,8 @@ export type TransmissionModeType =
   | 'Male to Female / Female to Male'
   | 'Mother to Child'
   | 'Blood / Injection Safety';
+
+export type FourTierLevel = 'Low' | 'Moderate' | 'High' | 'Very High';
 
 export interface SurveillanceRecord {
   id: string;
@@ -32,6 +36,80 @@ export interface MunicipalityInfo {
   riskLevel: 'High' | 'Moderate' | 'Low';
   historicalTotal: number;
   forecastedTotal: number;
+}
+
+export interface JenksClassBreak {
+  classIndex: 0 | 1 | 2 | 3;
+  tier: FourTierLevel;
+  min: number;
+  max: number;
+  count: number;
+  color: string;
+  description: string;
+}
+
+export interface JenksAnalysisResult {
+  breaks: JenksClassBreak[];
+  gvf: number; // Goodness of Variance Fit (0..1)
+  metricMode: 'Forecasted' | 'Historical';
+}
+
+export interface RiskFactorWeights {
+  caseVolumeWeight: number; // 0..100
+  incidenceGrowthWeight: number; // 0..100
+  testingAccessWeight: number; // 0..100
+  mitigationPreparednessWeight: number; // 0..100
+}
+
+export type CoverageStatusType =
+  | 'Full Treatment Hub Coverage'
+  | 'Local Screening Facility'
+  | 'Underserved / Referral Dependent';
+
+export type RiskDivergenceType =
+  | 'High Cases · Mitigated Risk'
+  | 'Moderate Cases · Elevated Risk'
+  | 'High Cases · Unmitigated Risk'
+  | 'Aligned Low / Controlled';
+
+export interface MunicipalityRiskProfile extends MunicipalityInfo {
+  activeCases: number;
+  jenksTier: FourTierLevel;
+  jenksClassIndex: 0 | 1 | 2 | 3;
+  jenksColor: string;
+  netRiskTier: FourTierLevel;
+  netRiskScore: number; // 0..100
+  netRiskColor: string;
+  burdenScore: number; // 0..100
+  mitigationScore: number; // 0..100
+  factors: {
+    caseConcentrationScore: number; // 0..100
+    incidencePer100k: number;
+    incidenceScore: number; // 0..100
+    growthRatePct: number;
+    growthVelocityScore: number; // 0..100
+    testingAccessibilityScore: number; // 0..100
+    preparednessCapacityScore: number; // 0..100
+    mitigationProgramScore: number; // 0..100
+  };
+  testingCoverage: {
+    localCenterCount: number;
+    localCenters: TestingCenter[];
+    hasTreatmentHub: boolean;
+    hasSocialHygieneClinic: boolean;
+    nearestCenterName: string;
+    nearestCenterDistanceKm: number;
+    nearestCenterCoords: [number, number];
+    nearestHubName: string;
+    nearestHubDistanceKm: number;
+    nearestHubCoords: [number, number];
+    coverageStatus: CoverageStatusType;
+    availableServiceCount: number;
+  };
+  divergenceType: RiskDivergenceType;
+  transparentRationale: string;
+  mitigationImpactSummary: string;
+  recommendedAction: string;
 }
 
 export interface HybridForecastConfig {
@@ -62,9 +140,9 @@ export interface TimePointForecast {
 export interface ModelMetrics {
   mape: number; // Mean Absolute Percentage Error (%)
   rmse: number; // Root Mean Square Error
-  mae: number;  // Mean Absolute Error
+  mae: number; // Mean Absolute Error
   smape: number; // Symmetric Mean Absolute Percentage Error
-  r2: number;   // R-squared score
+  r2: number; // R-squared score
   prophetMape: number;
   sarimaMape: number;
   xgboostMape: number;
@@ -89,6 +167,7 @@ export interface TransmissionMatrixCell {
 
 export interface DashboardFilterState {
   municipality: string;
+  province?: string;
   gender: string;
   ageGroup: string;
   transmissionMode: string;

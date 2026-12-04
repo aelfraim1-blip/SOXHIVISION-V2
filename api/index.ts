@@ -12,6 +12,89 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
+// Server-side CARTO Basemap Tile Proxy (keeps CARTO_API_KEY strictly on the server)
+const ALLOWED_TILE_STYLES = new Map<string, string>([
+  ['light_all', 'light_all'],
+  ['dark_all', 'dark_all'],
+  ['voyager', 'rastertiles/voyager'],
+]);
+const CARTO_SUBDOMAINS = ['a', 'b', 'c', 'd'] as const;
+
+app.get('/api/tiles/:style/:z/:x/:tile', async (req, res) => {
+  const { style, z: zParam, x: xParam, tile } = req.params;
+  const stylePath = ALLOWED_TILE_STYLES.get(style);
+  if (!stylePath) {
+    res.status(400).json({ error: 'Unsupported basemap style.' });
+    return;
+  }
+
+  if (!/^\d{1,2}$/.test(zParam) || !/^\d+$/.test(xParam)) {
+    res.status(400).json({ error: 'Invalid tile zoom or x coordinate.' });
+    return;
+  }
+
+  const tileMatch = /^(\d+)(@2x)?\.png$/.exec(tile);
+  if (!tileMatch) {
+    res.status(400).json({ error: 'Invalid tile y coordinate.' });
+    return;
+  }
+
+  const z = Number.parseInt(zParam, 10);
+  const x = Number.parseInt(xParam, 10);
+  const y = Number.parseInt(tileMatch[1], 10);
+  const retina = tileMatch[2] || '';
+  const maxCoord = Math.pow(2, z);
+
+  if (z < 0 || z > 20 || x < 0 || x >= maxCoord || y < 0 || y >= maxCoord) {
+    res.status(400).json({ error: 'Tile coordinates out of bounds.' });
+    return;
+  }
+
+  const cartoApiKey = process.env.CARTO_API_KEY?.trim();
+  const subdomain = CARTO_SUBDOMAINS[(x + y) % CARTO_SUBDOMAINS.length];
+
+  const fetchTile = async (url: string, headers?: Record<string, string>) => {
+    return fetch(url, {
+      headers,
+      signal: AbortSignal.timeout(8000),
+    });
+  };
+
+  try {
+    let upstreamResponse: Response | null = null;
+
+    if (cartoApiKey) {
+      const cartoUrl = `https://${subdomain}.basemaps.cartocdn.com/${stylePath}/${z}/${x}/${y}${retina}.png?key=${encodeURIComponent(cartoApiKey)}`;
+      upstreamResponse = await fetchTile(cartoUrl, {
+        Accept: 'image/png,image/*;q=0.8',
+      });
+    }
+
+    if (!upstreamResponse || !upstreamResponse.ok) {
+      const osmUrl = `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
+      upstreamResponse = await fetchTile(osmUrl, {
+        Accept: 'image/png,image/*;q=0.8',
+        'User-Agent': 'HIVisionary-Region12-Surveillance/1.0',
+      });
+    }
+
+    if (!upstreamResponse.ok) {
+      res.status(502).json({ error: 'Unable to load map tile.' });
+      return;
+    }
+
+    const rawType = upstreamResponse.headers.get('content-type') || '';
+    const safeContentType = rawType.startsWith('image/') ? rawType.split(';')[0] : 'image/png';
+    const arrayBuffer = await upstreamResponse.arrayBuffer();
+    res.setHeader('Content-Type', safeContentType);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.send(Buffer.from(arrayBuffer));
+  } catch {
+    res.status(502).json({ error: 'Tile service temporarily unavailable.' });
+  }
+});
+
 // Gemini AI Interactive Chatbot Endpoint
 app.post('/api/ai/chat', async (req, res) => {
   try {

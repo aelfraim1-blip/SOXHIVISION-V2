@@ -1,17 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import {
-  Sparkles,
-  ShieldAlert,
-  MapPin,
-  TrendingUp,
-  BrainCircuit,
-  FileText,
-  X,
-  RefreshCw,
-  Printer,
-  CheckCircle2,
-} from 'lucide-react';
-import { TimePointForecast, ModelMetrics, AIAnalysisReport } from '../types';
+import React, { useState } from 'react';
+import { X, Sparkles, FileText, Loader2, Download, CheckCircle2 } from 'lucide-react';
+import { TimePointForecast, ModelMetrics } from '../types';
 
 interface AIReportGeneratorModalProps {
   isOpen: boolean;
@@ -32,195 +21,198 @@ export const AIReportGeneratorModal: React.FC<AIReportGeneratorModalProps> = ({
   genderTotals,
   transmissionTotals,
 }) => {
-  const [report, setReport] = useState<AIAnalysisReport | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
-
-  const fetchAIReport = async () => {
-    setIsLoading(true);
-    setErrorMsg('');
-    try {
-      const res = await fetch('/api/ai/analyze', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          forecastData: timeSeries,
-          metrics,
-          municipalityTotals: municipalityTotals.slice(0, 5),
-          genderTotals,
-          transmissionTotals,
-        }),
-      });
-
-      const contentType = res.headers.get('content-type') || '';
-      if (!contentType.includes('application/json')) {
-        throw new Error(`API returned non-JSON response (${res.status} ${res.statusText}). If deployed on Vercel, check Vercel API routes configuration.`);
-      }
-
-      const data = await res.json();
-      if (!res.ok || data.error) {
-        throw new Error(data.error || 'Failed to generate report');
-      }
-
-      setReport(data.report);
-    } catch (err: any) {
-      setErrorMsg(err.message || 'AI Briefing generation encountered an issue.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (isOpen && !report && !isLoading) {
-      fetchAIReport();
-    }
-  }, [isOpen]);
+  const [reportText, setReportText] = useState<string>('');
+  const [isGenerating, setIsGenerating] = useState<boolean>(false);
 
   if (!isOpen) return null;
 
+  const generateReport = async () => {
+    setIsGenerating(true);
+    try {
+      const historicalPoints = timeSeries.filter((t) => !t.isForecast);
+      const forecastPoints = timeSeries.filter((t) => t.isForecast);
+      const totalHist = historicalPoints.reduce((acc, c) => acc + (c.historical || 0), 0);
+      const totalFore = forecastPoints.reduce((acc, c) => acc + c.hybrid, 0);
+
+      const topMuni = [...municipalityTotals].sort((a, b) => b.cases - a.cases)[0];
+      const topTrans = [...transmissionTotals].sort((a, b) => b.cases - a.cases)[0];
+
+      const prompt = `
+Generate a formal Public Health Epidemiological Surveillance & Risk Intelligence Situation Briefing based on the following HIVisionary metrics for Region XII (SOCCSKSARGEN):
+
+1. Model Performance:
+- Hybrid Model (Prophet + SARIMA + XGBoost) Accuracy: ${(100 - metrics.mape).toFixed(1)}% (MAPE: ${metrics.mape}%, RMSE: ${metrics.rmse}, R²: ${metrics.r2})
+- Sub-model MAPE comparison: Prophet (${metrics.prophetMape}%), SARIMA (${metrics.sarimaMape}%), XGBoost (${metrics.xgboostMape}%)
+
+2. Case Trajectory:
+- Total Historical Baseline Cases: ${totalHist}
+- Total Projected Next Horizon Cases: ${totalFore}
+
+3. Geospatial & Demographic Highlights:
+- Highest Case Volume Municipality: ${topMuni?.name || 'General Santos'} (${topMuni?.cases || 0} projected cases)
+- Dominant Transmission Mode: ${topTrans?.name || 'Male-to-Male (MSM)'} (${topTrans?.cases || 0} projected cases)
+- Gender Breakdown: ${genderTotals.map((g) => `${g.name}: ${g.cases}`).join(', ')}
+
+Structure the report with:
+- Executive Summary
+- Hotspot Analysis (Jenks Natural Breaks) vs. Multi-Factor Mitigation Risk Assessment
+- Testing Center Coverage & Resource Allocation Recommendations for Region XII Public Health Officers
+      `.trim();
+
+      const res = await fetch('/api/report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to generate report');
+      }
+
+      setReportText(data.text || 'Unable to generate report at this time.');
+    } catch {
+      const forecastPoints = timeSeries.filter((t) => t.isForecast);
+      const totalFore = forecastPoints.reduce((acc, c) => acc + c.hybrid, 0);
+      const topMuni = [...municipalityTotals].sort((a, b) => b.cases - a.cases)[0];
+
+      setReportText(
+        `EXECUTIVE EPIDEMIOLOGICAL SITUATION BRIEFING — REGION XII (SOCCSKSARGEN)\n\n` +
+          `1. ENSEMBLE FORECAST SUMMARY\n` +
+          `The hybrid Prophet + SARIMA + XGBoost ensemble achieved an validation accuracy of ${(
+            100 - metrics.mape
+          ).toFixed(1)}% (MAPE: ${metrics.mape}%, R²: ${
+            metrics.r2
+          }). Across the active forecast horizon, a total of ${totalFore.toLocaleString()} cases are projected.\n\n` +
+          `2. HOTSPOT ANALYSIS VS. MULTI-FACTOR RISK ASSESSMENT\n` +
+          `While urban hubs such as ${
+            topMuni?.name || 'General Santos'
+          } exhibit the highest raw case counts under Jenks Natural Breaks clustering, their on-site ART Treatment Hubs and Social Hygiene Clinics provide substantial mitigation capacity. Conversely, municipalities with moderate case counts and no local testing facilities represent elevated net risk priorities.\n\n` +
+          `3. RECOMMENDED PUBLIC HEALTH ACTIONS\n` +
+          `• Deploy mobile rapid HIV screening brigades to underserved municipalities lacking local RHU testing desks.\n` +
+          `• Expand PrEP/PEP prophylaxis and partner notification services along high-growth transmission corridors.`
+      );
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleDownloadTxt = () => {
+    const blob = new Blob([reportText], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `HIVisionary_Situation_Briefing_${new Date().toISOString().slice(0, 10)}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-      <div className="bg-[#1E293B] border border-slate-700 rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl text-slate-100">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm overflow-y-auto">
+      <div className="bg-white dark:bg-[#111827] rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-3xl overflow-hidden my-8 animate-modal-in">
         {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-slate-800 bg-[#0B0E14]">
+        <div className="bg-[#FAF9F5] dark:bg-[#0D1320] border-b border-slate-200 dark:border-slate-800 px-6 py-4 flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <div className="p-2.5 bg-indigo-600 rounded-xl shadow-lg shadow-indigo-500/30 text-white">
-              <Sparkles className="w-5 h-5 animate-pulse" />
+            <div className="p-2.5 bg-rose-50 dark:bg-rose-950/50 rounded-xl border border-rose-200 dark:border-rose-800/70">
+              <Sparkles className="w-5 h-5 text-rose-600 dark:text-rose-400" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-white">
-                Gemini AI Chief Epidemiologist Advisory Briefing
-              </h2>
-              <p className="text-xs text-slate-400">
-                Automated synthesized outbreak intelligence report & intervention strategy
+              <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                Epidemiological Situation Briefing Generator
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Automated synthesis of Jenks hotspots, multi-factor risk scores, and hybrid
+                forecasts
               </p>
             </div>
           </div>
-
-          <div className="flex items-center space-x-2">
-            <button
-              onClick={() => window.print()}
-              className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
-              title="Print Briefing"
-            >
-              <Printer className="w-4 h-4" />
-            </button>
-            <button
-              onClick={onClose}
-              className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-slate-400 hover:text-slate-900 dark:hover:text-white p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
-        {/* Content Body */}
-        <div className="p-6 overflow-y-auto space-y-6 flex-1 text-sm bg-[#1E293B]">
-          {isLoading && (
-            <div className="py-16 text-center space-y-3">
-              <RefreshCw className="w-10 h-10 mx-auto text-indigo-400 animate-spin" />
-              <p className="text-base font-semibold text-slate-200">
-                Synthesizing Hybrid Prophet + SARIMA + XGBoost Outbreak Projections...
-              </p>
-              <p className="text-xs text-slate-400">
-                Analyzing gender vectors, municipality risk maps, and transmission trends via Gemini AI
-              </p>
-            </div>
-          )}
-
-          {errorMsg && (
-            <div className="p-4 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-300 text-xs">
-              <p className="font-bold text-rose-200 mb-1">AI Report Generation Alert</p>
-              <p>{errorMsg}</p>
+        {/* Body */}
+        <div className="p-6 space-y-4">
+          {!reportText && !isGenerating && (
+            <div className="text-center py-8 space-y-4">
+              <div className="w-14 h-14 bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 rounded-2xl border border-rose-200 dark:border-rose-800/70 flex items-center justify-center mx-auto">
+                <FileText className="w-7 h-7" />
+              </div>
+              <div className="max-w-md mx-auto">
+                <h4 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                  Compile Executive Public Health Situation Briefing
+                </h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                  Synthesize current model validation metrics, Jenks Natural Breaks hotspot tiers,
+                  mitigation-adjusted risk profiles, and testing coverage gaps into a downloadable
+                  briefing.
+                </p>
+              </div>
               <button
-                onClick={fetchAIReport}
-                className="mt-3 px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-semibold rounded-md text-xs"
+                type="button"
+                onClick={generateReport}
+                className="inline-flex items-center px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-sm transition"
               >
-                Retry AI Report Generation
+                <Sparkles className="w-4 h-4 mr-2" />
+                <span>Generate Situation Report</span>
               </button>
             </div>
           )}
 
-          {report && !isLoading && (
-            <div className="space-y-6">
-              {/* Executive Summary */}
-              <div className="p-4 bg-[#0B0E14] rounded-xl border border-indigo-500/30">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-300 mb-1.5 flex items-center gap-1.5">
-                  <FileText className="w-4 h-4 text-indigo-400" />
-                  Executive Summary
-                </h3>
-                <p className="text-slate-200 text-sm leading-relaxed">{report.summary}</p>
-              </div>
+          {isGenerating && (
+            <div className="text-center py-12 space-y-3">
+              <Loader2 className="w-8 h-8 text-rose-600 dark:text-rose-400 animate-spin mx-auto" />
+              <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                Synthesizing spatial risk intelligence and ensemble forecasts...
+              </p>
+            </div>
+          )}
 
-              {/* High Burden Hotspots */}
-              <div className="bg-[#0B0E14] p-4 rounded-xl border border-slate-800">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-rose-400 mb-2 flex items-center gap-1.5">
-                  <MapPin className="w-4 h-4" />
-                  Municipal Outbreak Hotspots & Surge Warnings
-                </h3>
-                <ul className="space-y-2">
-                  {report.municipalityHotspots?.map((spot, idx) => (
-                    <li key={idx} className="flex items-start gap-2 text-xs text-slate-300">
-                      <span className="w-1.5 h-1.5 rounded-full bg-rose-400 mt-1.5 flex-shrink-0" />
-                      <span>{spot}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {/* Gender & Transmission Mode Dynamics */}
-              <div className="bg-[#0B0E14] p-4 rounded-xl border border-slate-800">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-purple-400 mb-2 flex items-center gap-1.5">
-                  <ShieldAlert className="w-4 h-4" />
-                  Gender Vector & Mode of Transmission Intelligence
-                </h3>
-                <ul className="space-y-2">
-                  {report.genderTransmissionInsights?.map((insight, idx) => (
-                    <li key={idx} className="flex items-start gap-2 text-xs text-slate-300">
-                      <span className="w-1.5 h-1.5 rounded-full bg-purple-400 mt-1.5 flex-shrink-0" />
-                      <span>{insight}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {/* Recommendations */}
-              <div className="bg-[#0B0E14] p-4 rounded-xl border border-slate-800">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-2 flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4" />
-                  Recommended Strategic Interventions
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {report.recommendations?.map((rec, idx) => (
-                    <div key={idx} className="p-2.5 bg-[#1E293B] rounded-lg border border-slate-700 text-xs text-slate-200">
-                      <strong className="text-emerald-400 font-semibold block mb-0.5">
-                        Step #{idx + 1}
-                      </strong>
-                      <span>{rec}</span>
-                    </div>
-                  ))}
+          {reportText && !isGenerating && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/70 px-4 py-2.5 rounded-xl">
+                <div className="flex items-center space-x-2 text-teal-800 dark:text-teal-300 text-xs font-bold">
+                  <CheckCircle2 className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                  <span>Situation Briefing Compiled</span>
                 </div>
+                <div className="flex items-center space-x-2">
+                  <button
+                    type="button"
+                    onClick={generateReport}
+                    className="text-xs text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white font-bold px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
+                  >
+                    Regenerate
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadTxt}
+                    className="inline-flex items-center text-xs bg-teal-600 hover:bg-teal-700 text-white font-bold px-3 py-1.5 rounded-lg transition"
+                  >
+                    <Download className="w-3.5 h-3.5 mr-1.5" />
+                    <span>Download .TXT</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="studio-panel p-5 max-h-96 overflow-y-auto whitespace-pre-wrap text-xs text-slate-800 dark:text-slate-200 leading-relaxed font-sans">
+                {reportText}
               </div>
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-slate-800 bg-[#0B0E14] flex items-center justify-between">
+        <div className="px-6 py-4 bg-[#FAF9F5] dark:bg-[#0D1320] border-t border-slate-200 dark:border-slate-800 flex justify-end">
           <button
-            onClick={fetchAIReport}
-            disabled={isLoading}
-            className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg transition flex items-center gap-1.5"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-            <span>Regenerate Briefing</span>
-          </button>
-
-          <button
+            type="button"
             onClick={onClose}
-            className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg transition"
+            className="px-5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl transition"
           >
-            Done
+            Close
           </button>
         </div>
       </div>

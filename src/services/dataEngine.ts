@@ -163,6 +163,22 @@ export function generateDefaultSurveillanceData(): SurveillanceRecord[] {
       MUNICIPALITIES.forEach((muni) => {
         const populationWeight = muni.population / 1000000;
 
+        // Realistic municipal epidemiological concentration & corridor dynamics
+        let muniIncidenceFactor = 1.0;
+        if (muni.name === 'General Santos' || muni.name === 'Koronadal' || muni.name === 'Cotabato City') {
+          muniIncidenceFactor = 1.35; // High urban case volume, strong hub coverage
+        } else if (muni.name === 'Polomolok' || muni.name === 'Midsayap' || muni.name === 'Kabacan' || muni.name === 'Alabel') {
+          muniIncidenceFactor = 1.55 + (progress * 0.45); // High agro-industrial/university corridor growth, RHU-only coverage
+        } else if (muni.name === 'Palimbang' || muni.name === 'Malapatan' || muni.name === 'Tulunan' || muni.name === 'Alamada' || muni.name === 'Lutayan' || muni.name === 'President Roxas' || muni.name === 'Pigkawayan') {
+          muniIncidenceFactor = 1.45 + (progress * 0.65); // Rising incidence in underserved municipalities without local testing centers
+        } else if (muni.name === 'Tacurong' || muni.name === 'Kidapawan' || muni.name === 'Isulan') {
+          muniIncidenceFactor = 1.25;
+        } else if (muni.riskLevel === 'Moderate') {
+          muniIncidenceFactor = 1.1;
+        } else {
+          muniIncidenceFactor = 0.82;
+        }
+
         GENDERS.forEach((gender) => {
           let genderWeight = 0.55;
           if (gender === 'Female') genderWeight = 0.38;
@@ -190,6 +206,7 @@ export function generateDefaultSurveillanceData(): SurveillanceRecord[] {
               // Calculate expected mean cases
               const baseMean =
                 populationWeight *
+                muniIncidenceFactor *
                 trendBase *
                 seasonalFactor *
                 genderWeight *

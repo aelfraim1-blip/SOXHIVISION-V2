@@ -1,18 +1,7 @@
-import React, { useState } from 'react';
-import {
-  Sliders,
-  X,
-  Brain,
-  RotateCcw,
-  CheckCircle2,
-  Sparkles,
-  TrendingUp,
-  Cpu,
-  BarChart3,
-  Layers,
-  Settings2,
-} from 'lucide-react';
+import React from 'react';
+import { X, Sliders, CheckCircle2, RotateCcw } from 'lucide-react';
 import { TimePointForecast, ModelMetrics, HybridForecastConfig } from '../types';
+import { DEFAULT_FORECAST_CONFIG } from '../services/hybridModelEngine';
 import { HybridModelWorkbench } from './HybridModelWorkbench';
 
 interface ModelTuningModalProps {
@@ -22,6 +11,7 @@ interface ModelTuningModalProps {
   metrics: ModelMetrics;
   config: HybridForecastConfig;
   setConfig: React.Dispatch<React.SetStateAction<HybridForecastConfig>>;
+  isDark?: boolean;
 }
 
 export const ModelTuningModal: React.FC<ModelTuningModalProps> = ({
@@ -31,373 +21,217 @@ export const ModelTuningModal: React.FC<ModelTuningModalProps> = ({
   metrics,
   config,
   setConfig,
+  isDark = true,
 }) => {
-  const [activeSubTab, setActiveSubTab] = useState<'workbench' | 'hyperparams'>('workbench');
-  const [saveSuccess, setSaveSuccess] = useState(false);
-
   if (!isOpen) return null;
 
-  // Presets
-  const applyPreset = (prophet: number, sarima: number, xgboost: number) => {
-    setConfig((prev) => ({
-      ...prev,
-      prophetWeight: prophet,
-      sarimaWeight: sarima,
-      xgboostWeight: xgboost,
-    }));
-  };
-
-  const handleResetDefaults = () => {
-    setConfig({
-      prophetWeight: 0.1,
-      sarimaWeight: 0.4,
-      xgboostWeight: 0.5,
-      forecastMonths: 12,
-      seasonalityPeriod: 12,
-      prophetFourierOrder: 3,
-      sarimaARLag: 1,
-      sarimaMALag: 3,
-      xgboostLearningRate: 0.2,
-      xgboostMaxDepth: 2,
-    });
-  };
-
-  const handleApplyAndClose = () => {
-    setSaveSuccess(true);
-    setTimeout(() => {
-      setSaveSuccess(false);
-      onClose();
-    }, 600);
-  };
-
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200">
-      <div className="bg-[#0B0E14] border border-slate-800 rounded-2xl w-full max-w-6xl shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
-        {/* Modal Top Header */}
-        <div className="px-6 py-4 bg-[#111827] border-b border-slate-800 flex items-center justify-between shrink-0">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm overflow-y-auto">
+      <div className="bg-[#F4F3EE] dark:bg-[#090D16] rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-6xl overflow-hidden my-8 max-h-[92vh] flex flex-col animate-modal-in">
+        {/* Modal Header */}
+        <div className="bg-white dark:bg-[#111827] border-b border-slate-200 dark:border-slate-800 px-6 py-4 flex items-center justify-between shrink-0">
           <div className="flex items-center space-x-3">
-            <div className="p-2 bg-indigo-600/20 rounded-xl border border-indigo-500/30 text-indigo-400">
-              <Sliders className="w-5 h-5" />
+            <div className="p-2.5 bg-blue-50 dark:bg-blue-950/50 rounded-xl border border-blue-200 dark:border-blue-800/70">
+              <Sliders className="w-5 h-5 text-blue-600 dark:text-blue-400" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-lg font-extrabold text-white tracking-tight">
-                  Hybrid Model Architecture & Tuning Workbench
-                </h3>
-                <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full">
-                  MAPE: {metrics.mape}%
-                </span>
-              </div>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Fine-tune Prophet, SARIMA, and XGBoost ensemble weights and hyperparameters for municipal disease forecasting.
+              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
+                Hybrid Prophet + SARIMA + XGBoost Hyperparameter Studio
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Calibrate ensemble sub-model weights, seasonal harmonics, and tree depth parameters
               </p>
             </div>
           </div>
-
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition"
+            className="text-slate-400 hover:text-slate-900 dark:hover:text-white p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Modal Tab Navigation & Quick Presets Bar */}
-        <div className="px-6 py-3 bg-[#0F172A] border-b border-slate-800/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shrink-0">
-          {/* Tabs */}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setActiveSubTab('workbench')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
-                activeSubTab === 'workbench'
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-                  : 'bg-slate-800/60 text-slate-400 hover:text-white'
-              }`}
-            >
-              <BarChart3 className="w-3.5 h-3.5" />
-              <span>Interactive Ensemble Visualizer</span>
-            </button>
-
-            <button
-              onClick={() => setActiveSubTab('hyperparams')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
-                activeSubTab === 'hyperparams'
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-                  : 'bg-slate-800/60 text-slate-400 hover:text-white'
-              }`}
-            >
-              <Settings2 className="w-3.5 h-3.5" />
-              <span>Hyperparameter Tuning</span>
-            </button>
-          </div>
-
-          {/* Presets */}
-          <div className="flex items-center gap-1.5 flex-wrap text-xs">
-            <span className="text-[11px] text-slate-400 font-medium">Quick Weight Presets:</span>
-            <button
-              onClick={() => applyPreset(0.35, 0.35, 0.3)}
-              className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg text-[11px] font-semibold transition"
-            >
-              ⚖️ Balanced (35/35/30)
-            </button>
-            <button
-              onClick={() => applyPreset(0.6, 0.2, 0.2)}
-              className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 rounded-lg text-[11px] font-semibold transition"
-            >
-              📈 Prophet Heavy
-            </button>
-            <button
-              onClick={() => applyPreset(0.2, 0.6, 0.2)}
-              className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-purple-300 border border-slate-700 rounded-lg text-[11px] font-semibold transition"
-            >
-              🔄 SARIMA Heavy
-            </button>
-            <button
-              onClick={() => applyPreset(0.2, 0.2, 0.6)}
-              className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 rounded-lg text-[11px] font-semibold transition"
-            >
-              ⚡ XGBoost Heavy
-            </button>
-          </div>
-        </div>
-
-        {/* Modal Scrollable Body */}
-        <div className="p-6 overflow-y-auto flex-1 space-y-6">
-          {activeSubTab === 'workbench' ? (
-            <HybridModelWorkbench
-              timeSeries={timeSeries}
-              metrics={metrics}
-              config={config}
-              setConfig={setConfig}
-            />
-          ) : (
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                {/* Prophet Hyperparameters */}
-                <div className="bg-[#111827] p-5 rounded-2xl border border-cyan-500/30 space-y-4 shadow-lg">
-                  <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
-                    <Brain className="w-5 h-5 text-cyan-400" />
-                    <div>
-                      <h4 className="font-bold text-sm text-white">Prophet Additive Model</h4>
-                      <p className="text-[11px] text-slate-400">Trend & Macro Growth Decomposition</p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3 text-xs">
-                    <div>
-                      <div className="flex justify-between text-slate-300 font-semibold mb-1">
-                        <span>Fourier Order (Seasonality Smoothness)</span>
-                        <span className="text-cyan-400 font-mono font-bold">{config.prophetFourierOrder}</span>
-                      </div>
-                      <input
-                        type="range"
-                        min="1"
-                        max="8"
-                        step="1"
-                        value={config.prophetFourierOrder}
-                        onChange={(e) =>
-                          setConfig({ ...config, prophetFourierOrder: parseInt(e.target.value, 10) })
-                        }
-                        className="w-full accent-cyan-400 h-1.5 bg-slate-800 rounded-lg cursor-pointer"
-                      />
-                      <p className="text-[10px] text-slate-500 mt-1">Higher values capture complex seasonal harmonics.</p>
-                    </div>
-
-                    <div>
-                      <div className="flex justify-between text-slate-300 font-semibold mb-1">
-                        <span>Ensemble Weight Contribution</span>
-                        <span className="text-cyan-400 font-mono font-bold">{Math.round(config.prophetWeight * 100)}%</span>
-                      </div>
-                      <input
-                        type="range"
-                        min="0"
-                        max="1"
-                        step="0.05"
-                        value={config.prophetWeight}
-                        onChange={(e) =>
-                          setConfig({ ...config, prophetWeight: parseFloat(e.target.value) })
-                        }
-                        className="w-full accent-cyan-400 h-1.5 bg-slate-800 rounded-lg cursor-pointer"
-                      />
-                    </div>
-                  </div>
+        {/* Scrollable Body */}
+        <div className="p-6 overflow-y-auto space-y-6 flex-1">
+          {/* Sub-Model Hyperparameter Controls */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Prophet Parameters */}
+            <div className="studio-card p-4 space-y-3">
+              <div className="text-xs font-extrabold text-blue-700 dark:text-blue-400">
+                1. Prophet Trend Decomposition
+              </div>
+              <div>
+                <div className="flex justify-between text-xs text-slate-600 dark:text-slate-400 mb-1">
+                  <span>Seasonality Fourier Order</span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-white">
+                    {config.prophetFourierOrder}
+                  </span>
                 </div>
-
-                {/* SARIMA Hyperparameters */}
-                <div className="bg-[#111827] p-5 rounded-2xl border border-purple-500/30 space-y-4 shadow-lg">
-                  <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
-                    <TrendingUp className="w-5 h-5 text-purple-400" />
-                    <div>
-                      <h4 className="font-bold text-sm text-white">SARIMA Seasonal Model</h4>
-                      <p className="text-[11px] text-slate-400">Autoregressive (p,d,q)x(P,D,Q)₁₂</p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3 text-xs">
-                    <div>
-                      <div className="flex justify-between text-slate-300 font-semibold mb-1">
-                        <span>AR Order Lag (p)</span>
-                        <span className="text-purple-400 font-mono font-bold">{config.sarimaARLag}</span>
-                      </div>
-                      <input
-                        type="range"
-                        min="1"
-                        max="4"
-                        step="1"
-                        value={config.sarimaARLag}
-                        onChange={(e) =>
-                          setConfig({ ...config, sarimaARLag: parseInt(e.target.value, 10) })
-                        }
-                        className="w-full accent-purple-400 h-1.5 bg-slate-800 rounded-lg cursor-pointer"
-                      />
-                      <p className="text-[10px] text-slate-500 mt-1">Autoregressive term for historical autocorrelation.</p>
-                    </div>
-
-                    <div>
-                      <div className="flex justify-between text-slate-300 font-semibold mb-1">
-                        <span>MA Moving Average Lag (q)</span>
-                        <span className="text-purple-400 font-mono font-bold">{config.sarimaMALag}</span>
-                      </div>
-                      <input
-                        type="range"
-                        min="1"
-                        max="4"
-                        step="1"
-                        value={config.sarimaMALag}
-                        onChange={(e) =>
-                          setConfig({ ...config, sarimaMALag: parseInt(e.target.value, 10) })
-                        }
-                        className="w-full accent-purple-400 h-1.5 bg-slate-800 rounded-lg cursor-pointer"
-                      />
-                    </div>
-
-                    <div>
-                      <div className="flex justify-between text-slate-300 font-semibold mb-1">
-                        <span>Ensemble Weight Contribution</span>
-                        <span className="text-purple-400 font-mono font-bold">{Math.round(config.sarimaWeight * 100)}%</span>
-                      </div>
-                      <input
-                        type="range"
-                        min="0"
-                        max="1"
-                        step="0.05"
-                        value={config.sarimaWeight}
-                        onChange={(e) =>
-                          setConfig({ ...config, sarimaWeight: parseFloat(e.target.value) })
-                        }
-                        className="w-full accent-purple-400 h-1.5 bg-slate-800 rounded-lg cursor-pointer"
-                      />
-                    </div>
-                  </div>
+                <input
+                  type="range"
+                  min={1}
+                  max={5}
+                  step={1}
+                  value={config.prophetFourierOrder}
+                  onChange={(e) =>
+                    setConfig({
+                      ...config,
+                      prophetFourierOrder: parseInt(e.target.value, 10),
+                    })
+                  }
+                  className="w-full"
+                />
+              </div>
+              <div>
+                <div className="flex justify-between text-xs text-slate-600 dark:text-slate-400 mb-1">
+                  <span>Seasonal Period (Months)</span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-white">
+                    {config.seasonalityPeriod}M
+                  </span>
                 </div>
-
-                {/* XGBoost Hyperparameters */}
-                <div className="bg-[#111827] p-5 rounded-2xl border border-amber-500/30 space-y-4 shadow-lg">
-                  <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
-                    <Cpu className="w-5 h-5 text-amber-400" />
-                    <div>
-                      <h4 className="font-bold text-sm text-white">XGBoost Non-Linear Model</h4>
-                      <p className="text-[11px] text-slate-400">Gradient Boosted Residual Trees</p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3 text-xs">
-                    <div>
-                      <div className="flex justify-between text-slate-300 font-semibold mb-1">
-                        <span>Learning Rate (Eta η)</span>
-                        <span className="text-amber-400 font-mono font-bold">{config.xgboostLearningRate}</span>
-                      </div>
-                      <input
-                        type="range"
-                        min="0.01"
-                        max="0.30"
-                        step="0.01"
-                        value={config.xgboostLearningRate}
-                        onChange={(e) =>
-                          setConfig({ ...config, xgboostLearningRate: parseFloat(e.target.value) })
-                        }
-                        className="w-full accent-amber-400 h-1.5 bg-slate-800 rounded-lg cursor-pointer"
-                      />
-                      <p className="text-[10px] text-slate-500 mt-1">Shrinkage step size used to prevent overfitting.</p>
-                    </div>
-
-                    <div>
-                      <div className="flex justify-between text-slate-300 font-semibold mb-1">
-                        <span>Max Tree Depth</span>
-                        <span className="text-amber-400 font-mono font-bold">{config.xgboostMaxDepth}</span>
-                      </div>
-                      <input
-                        type="range"
-                        min="2"
-                        max="6"
-                        step="1"
-                        value={config.xgboostMaxDepth}
-                        onChange={(e) =>
-                          setConfig({ ...config, xgboostMaxDepth: parseInt(e.target.value, 10) })
-                        }
-                        className="w-full accent-amber-400 h-1.5 bg-slate-800 rounded-lg cursor-pointer"
-                      />
-                    </div>
-
-                    <div>
-                      <div className="flex justify-between text-slate-300 font-semibold mb-1">
-                        <span>Ensemble Weight Contribution</span>
-                        <span className="text-amber-400 font-mono font-bold">{Math.round(config.xgboostWeight * 100)}%</span>
-                      </div>
-                      <input
-                        type="range"
-                        min="0"
-                        max="1"
-                        step="0.05"
-                        value={config.xgboostWeight}
-                        onChange={(e) =>
-                          setConfig({ ...config, xgboostWeight: parseFloat(e.target.value) })
-                        }
-                        className="w-full accent-amber-400 h-1.5 bg-slate-800 rounded-lg cursor-pointer"
-                      />
-                    </div>
-                  </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Annual harmonic Fourier basis for monthly surveillance data.
                 </div>
               </div>
             </div>
-          )}
+
+            {/* SARIMA Parameters */}
+            <div className="studio-card p-4 space-y-3">
+              <div className="text-xs font-extrabold text-purple-700 dark:text-purple-400">
+                2. SARIMA Seasonal Autoregression
+              </div>
+              <div>
+                <div className="flex justify-between text-xs text-slate-600 dark:text-slate-400 mb-1">
+                  <span>AR Order (p)</span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-white">
+                    {config.sarimaARLag}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={1}
+                  max={3}
+                  step={1}
+                  value={config.sarimaARLag}
+                  onChange={(e) =>
+                    setConfig({
+                      ...config,
+                      sarimaARLag: parseInt(e.target.value, 10),
+                    })
+                  }
+                  className="w-full"
+                />
+              </div>
+              <div>
+                <div className="flex justify-between text-xs text-slate-600 dark:text-slate-400 mb-1">
+                  <span>MA Order (q)</span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-white">
+                    {config.sarimaMALag}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={1}
+                  max={3}
+                  step={1}
+                  value={config.sarimaMALag}
+                  onChange={(e) =>
+                    setConfig({
+                      ...config,
+                      sarimaMALag: parseInt(e.target.value, 10),
+                    })
+                  }
+                  className="w-full"
+                />
+              </div>
+            </div>
+
+            {/* XGBoost Parameters */}
+            <div className="studio-card p-4 space-y-3">
+              <div className="text-xs font-extrabold text-amber-700 dark:text-amber-400">
+                3. XGBoost Residual Gradient Trees
+              </div>
+              <div>
+                <div className="flex justify-between text-xs text-slate-600 dark:text-slate-400 mb-1">
+                  <span>Max Tree Depth</span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-white">
+                    {config.xgboostMaxDepth}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={2}
+                  max={6}
+                  step={1}
+                  value={config.xgboostMaxDepth}
+                  onChange={(e) =>
+                    setConfig({
+                      ...config,
+                      xgboostMaxDepth: parseInt(e.target.value, 10),
+                    })
+                  }
+                  className="w-full"
+                />
+              </div>
+              <div>
+                <div className="flex justify-between text-xs text-slate-600 dark:text-slate-400 mb-1">
+                  <span>Learning Rate (η)</span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-white">
+                    {config.xgboostLearningRate}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0.02}
+                  max={0.4}
+                  step={0.02}
+                  value={config.xgboostLearningRate}
+                  onChange={(e) =>
+                    setConfig({
+                      ...config,
+                      xgboostLearningRate: parseFloat(e.target.value),
+                    })
+                  }
+                  className="w-full"
+                />
+              </div>
+            </div>
+          </div>
+
+          <HybridModelWorkbench
+            timeSeries={timeSeries}
+            metrics={metrics}
+            config={config}
+            setConfig={setConfig}
+            isDark={isDark}
+          />
         </div>
 
-        {/* Modal Bottom Footer Actions */}
-        <div className="px-6 py-4 bg-[#111827] border-t border-slate-800 flex items-center justify-between shrink-0">
+        {/* Modal Footer */}
+        <div className="px-6 py-4 bg-white dark:bg-[#111827] border-t border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
           <button
-            onClick={handleResetDefaults}
-            className="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white bg-slate-800/80 hover:bg-slate-800 rounded-xl transition flex items-center gap-1.5"
+            type="button"
+            onClick={() =>
+              setConfig({
+                ...DEFAULT_FORECAST_CONFIG,
+                forecastMonths: config.forecastMonths,
+              })
+            }
+            className="px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition flex items-center gap-1.5"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset Default Config</span>
+            <span>Reset Default Parameters</span>
           </button>
 
-          <div className="flex items-center gap-3">
-            <button
-              onClick={onClose}
-              className="px-4 py-2 text-xs font-semibold text-slate-300 hover:text-white transition"
-            >
-              Cancel
-            </button>
-
-            <button
-              onClick={handleApplyAndClose}
-              className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl transition shadow-lg shadow-indigo-600/30 flex items-center gap-2"
-            >
-              {saveSuccess ? (
-                <>
-                  <CheckCircle2 className="w-4 h-4 text-emerald-300" />
-                  <span>Ensemble Parameters Saved!</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-4 h-4" />
-                  <span>Apply & Save Tuning</span>
-                </>
-              )}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-5 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition flex items-center gap-1.5 shadow-sm"
+          >
+            <CheckCircle2 className="w-4 h-4" />
+            <span>Apply &amp; Return to Studio</span>
+          </button>
         </div>
       </div>
     </div>
