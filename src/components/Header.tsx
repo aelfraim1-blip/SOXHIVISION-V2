@@ -17,12 +17,14 @@ import {
   MapPin,
   Sun,
   Moon,
+  Home,
 } from 'lucide-react';
 import { DashboardFilterState, DriveSourceInfo } from '../types';
 import { MUNICIPALITIES, GENDERS, AGE_GROUPS, TRANSMISSION_MODES } from '../services/dataEngine';
 import { RedRibbonLogo } from './RedRibbonLogo';
 
 export type StudioWorkspaceMode =
+  | 'home'
   | 'spatial'
   | 'forecast'
   | 'cohorts'
@@ -94,10 +96,11 @@ export const Header: React.FC<HeaderProps> = ({
     shortLabel: string;
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
-    { id: 'spatial', label: 'Spatial Risk Studio', shortLabel: 'Risk Map', icon: Compass },
-    { id: 'forecast', label: 'Forecasting Lab', shortLabel: 'Forecasts', icon: TrendingUp },
-    { id: 'cohorts', label: 'Cohort & Vectors', shortLabel: 'Cohorts', icon: Share2 },
-    { id: 'centers', label: 'Testing Network (33)', shortLabel: 'Centers', icon: Building2 },
+    { id: 'home', label: 'Home', shortLabel: 'Home', icon: Home },
+    { id: 'spatial', label: 'Risk Map', shortLabel: 'Risk Map', icon: Compass },
+    { id: 'forecast', label: 'Forecasts', shortLabel: 'Forecasts', icon: TrendingUp },
+    { id: 'cohorts', label: 'Cohorts', shortLabel: 'Cohorts', icon: Share2 },
+    { id: 'centers', label: 'Testing (33)', shortLabel: 'Centers', icon: Building2 },
     { id: 'protocols', label: 'Clinical Guide', shortLabel: 'Guide', icon: BookOpen },
   ];
 
@@ -109,7 +112,7 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="flex items-center gap-3 shrink-0">
           <button
             type="button"
-            onClick={() => onSelectMode('spatial')}
+            onClick={() => onSelectMode('home')}
             className="flex items-center gap-2.5 text-left group"
           >
             <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200/80 dark:border-rose-800/70 flex items-center justify-center group-hover:bg-rose-100 dark:group-hover:bg-rose-900/60 transition-colors">
@@ -229,7 +232,8 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      {/* Secondary Scenario & Cohort Control Strip */}
+      {/* Secondary Scenario & Cohort Control Strip (shown on analytical workspaces) */}
+      {activeMode !== 'home' && (
       <div className="bg-[#FAF9F5] dark:bg-[#0B101B] border-t border-slate-200/80 dark:border-slate-800/90 transition-colors">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2.5">
           {/* Left: Area Selector & Horizon Switcher */}
@@ -381,6 +385,7 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         )}
       </div>
+      )}
     </header>
   );
 };

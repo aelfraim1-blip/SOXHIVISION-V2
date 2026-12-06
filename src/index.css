@@ -145,6 +145,91 @@
   will-change: transform, opacity;
 }
 
+/* Opening Loading / Landing Screen Keyframes (GPU compositor-only) */
+@keyframes introRingDraw {
+  from {
+    stroke-dashoffset: 340;
+    opacity: 0.2;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes introContourExpand {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes introMaskRise {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes introProgressSweep {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.intro-ring-draw {
+  stroke-dasharray: 340;
+  stroke-dashoffset: 340;
+  animation: introRingDraw 1100ms cubic-bezier(0.16, 1, 0.3, 1) 120ms forwards;
+}
+
+.intro-contour-expand {
+  animation: introContourExpand 950ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.intro-mask-rise {
+  animation: introMaskRise 650ms cubic-bezier(0.16, 1, 0.3, 1) 220ms both;
+  will-change: transform, opacity;
+}
+
+.intro-mask-rise-delayed {
+  animation: introMaskRise 650ms cubic-bezier(0.16, 1, 0.3, 1) 380ms both;
+  will-change: transform, opacity;
+}
+
+.intro-progress-bar {
+  transform-origin: left center;
+  animation: introProgressSweep 1850ms cubic-bezier(0.22, 1, 0.36, 1) 150ms forwards;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-slide,
+  .animate-modal-in,
+  .intro-ring-draw,
+  .intro-contour-expand,
+  .intro-mask-rise,
+  .intro-mask-rise-delayed,
+  .intro-progress-bar {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+}
+
 /* Smooth SVG transitions for Leaflet CircleMarkers when switching lenses */
 .leaflet-interactive {
   transition: fill 240ms cubic-bezier(0.22, 1, 0.36, 1),

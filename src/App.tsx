@@ -11,6 +11,8 @@ import { DriveDataImporterModal } from './components/DriveDataImporterModal';
 import { AIReportGeneratorModal } from './components/AIReportGeneratorModal';
 import { GeminiChatbot } from './components/GeminiChatbot';
 import { LandingPage } from './components/LandingPage';
+import { IntroSplashScreen } from './components/IntroSplashScreen';
+import { HomePage } from './components/HomePage';
 import { ThemeColorKey, applyThemeToDocument } from './services/themeEngine';
 
 import {
@@ -21,6 +23,7 @@ import {
   Compass,
   ArrowRight,
   ShieldCheck,
+  Home,
 } from 'lucide-react';
 
 import {
@@ -84,8 +87,11 @@ export default function App() {
     setColorMode((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
 
-  // Primary Studio Workspace Mode
-  const [activeMode, setActiveMode] = useState<StudioWorkspaceMode>('spatial');
+  // Animated Loading / Landing Intro Screen (plays on every page open or reload)
+  const [showIntroSplash, setShowIntroSplash] = useState(true);
+
+  // Primary Studio Workspace Mode (defaults to the dedicated Home Page)
+  const [activeMode, setActiveMode] = useState<StudioWorkspaceMode>('home');
 
   // Spatial Intelligence Map State
   const [activeSpatialLens, setActiveSpatialLens] = useState<SpatialMapLens>('hotspot');
@@ -304,6 +310,7 @@ export default function App() {
         setFilters((prev) => ({ ...prev, municipality: matched.name }));
       }
     }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleLocateTestingCenterOnMap = (municipalityName: string) => {
@@ -320,6 +327,11 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#F4F3EE] dark:bg-[#090D16] text-slate-900 dark:text-slate-100 font-sans flex flex-col transition-colors">
+      {/* Animated Opening Loading / Landing Screen on Every Page Load */}
+      {showIntroSplash && (
+        <IntroSplashScreen onComplete={() => setShowIntroSplash(false)} />
+      )}
+
       {/* Top Architectural Navigation & Scenario Ribbon */}
       <Header
         activeMode={activeMode}
@@ -338,23 +350,45 @@ export default function App() {
 
       {/* Main Studio Canvas */}
       <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-24 lg:pb-12 space-y-5">
-        {/* Top 5-Pillar Executive Telemetry Strip */}
-        <section>
-          <KPIOverview
-            timeSeries={timeSeries}
+        {/* Top 5-Pillar Executive Telemetry Strip (visible on analytical workspaces) */}
+        {activeMode !== 'home' && (
+          <section>
+            <KPIOverview
+              timeSeries={timeSeries}
+              metrics={metrics}
+              topHotspotProfile={topHotspotProfile}
+              topNetRiskProfile={topNetRiskProfile}
+              mitigatedHighCaseCount={summaryStats.mitigatedHighCaseCount}
+              underservedCount={summaryStats.underservedTotalCount}
+              jenksGvf={jenksAnalysis.gvf}
+              dominantTransmission={dominantTransmission}
+              genderBreakdown={genderBreakdown}
+              activeLens={activeMode === 'spatial' ? activeSpatialLens : undefined}
+              onSelectLens={handleSelectLensFromKpi}
+              onSelectMode={handleSelectMode}
+            />
+          </section>
+        )}
+
+        {/* MODE 0: DEDICATED HOME PAGE */}
+        {activeMode === 'home' && (
+          <HomePage
+            profiles={spatialProfiles}
+            jenks={jenksAnalysis}
             metrics={metrics}
-            topHotspotProfile={topHotspotProfile}
-            topNetRiskProfile={topNetRiskProfile}
-            mitigatedHighCaseCount={summaryStats.mitigatedHighCaseCount}
+            timeSeries={timeSeries}
+            forecastHorizon={filters.forecastHorizon}
             underservedCount={summaryStats.underservedTotalCount}
-            jenksGvf={jenksAnalysis.gvf}
+            mitigatedHighCaseCount={summaryStats.mitigatedHighCaseCount}
             dominantTransmission={dominantTransmission}
-            genderBreakdown={genderBreakdown}
-            activeLens={activeMode === 'spatial' ? activeSpatialLens : undefined}
-            onSelectLens={handleSelectLensFromKpi}
+            dominantAge={dominantAge}
             onSelectMode={handleSelectMode}
+            onSelectSpatialLens={handleSelectLensFromKpi}
+            onOpenAIReport={() => setIsAIReportOpen(true)}
+            onOpenModelWorkbench={() => setIsModelWorkbenchOpen(true)}
+            onOpenOverviewModal={() => setIsOverviewModalOpen(true)}
           />
-        </section>
+        )}
 
         {/* MODE 1: SPATIAL RISK STUDIO (Map Visual Centerpiece) */}
         {activeMode === 'spatial' && (
@@ -534,18 +568,30 @@ export default function App() {
       </main>
 
       {/* Mobile & Tablet Bottom Studio Dock */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0D1320]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 flex items-center justify-around shadow-lg">
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0D1320]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-1.5 py-1.5 flex items-center justify-around shadow-lg">
+        <button
+          type="button"
+          onClick={() => handleSelectMode('home')}
+          className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-bold ${
+            activeMode === 'home'
+              ? 'text-rose-600 dark:text-rose-400'
+              : 'text-slate-500 dark:text-slate-400'
+          }`}
+        >
+          <Home className="w-4 h-4" />
+          <span>Home</span>
+        </button>
         <button
           type="button"
           onClick={() => handleSelectMode('spatial')}
-          className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] font-bold ${
+          className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-bold ${
             activeMode === 'spatial'
               ? 'text-rose-600 dark:text-rose-400'
               : 'text-slate-500 dark:text-slate-400'
           }`}
         >
           <Compass className="w-4 h-4" />
-          <span>Risk Map</span>
+          <span>Map</span>
         </button>
         <button
           type="button"
